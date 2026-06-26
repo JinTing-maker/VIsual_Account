@@ -1,0 +1,2331 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>会计核算系统</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Element Plus CDN -->
+    <link rel="stylesheet" href="https://unpkg.com/element-plus/dist/index.css">
+    <script src="https://unpkg.com/element-plus"></script>
+    <script src="https://unpkg.com/dayjs@1.11.3/dayjs.min.js"></script>
+    <script src="https://unpkg.com/dayjs@1.11.3/locale/zh-cn.js"></script>
+    <script>
+        // 配置dayjs中文语言包
+        if (typeof dayjs !== 'undefined') {
+            dayjs.locale('zh-cn');
+        }
+    </script>
+    <style>
+        [v-cloak] { display: none; }
+        .tree-node { transition: all 0.2s ease; }
+        .tree-node:hover { background-color: #f3f4f6; }
+        .tree-node:hover .action-buttons { opacity: 1; }
+        .action-buttons { opacity: 0; transition: opacity 0.2s ease; }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen">
+    <div id="app" v-cloak>
+        <!-- 头部 -->
+        <header class="bg-gradient-to-r from-blue-600 to-blue-800 text-white shadow-lg">
+            <div class="container mx-auto px-6 py-4">
+                <h1 class="text-2xl font-bold">会计核算系统</h1>
+            </div>
+        </header>
+
+        <!-- 导航栏 -->
+        <nav class="bg-white shadow">
+            <div class="container mx-auto px-6">
+                <div class="flex space-x-8">
+                    <button @click="currentModule = 'accounts'" 
+                            :class="currentModule === 'accounts' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700'"
+                            class="py-4 px-1 border-b-2 font-medium text-sm">
+                        会计科目管理
+                    </button>
+                    <button @click="currentModule = 'vouchers'" 
+                            :class="currentModule === 'vouchers' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700'"
+                            class="py-4 px-1 border-b-2 font-medium text-sm">
+                        会计凭证管理
+                    </button>
+                    <button @click="currentModule = 'reports'" 
+                            :class="currentModule === 'reports' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700'"
+                            class="py-4 px-1 border-b-2 font-medium text-sm">
+                        会计报表
+                    </button>
+                </div>
+            </div>
+        </nav>
+
+        <!-- 报表子导航栏 -->
+        <nav v-if="currentModule === 'reports'" class="bg-gray-50 border-b">
+            <div class="container mx-auto px-6">
+                <div class="flex items-center justify-between py-2">
+                    <!-- 左侧：报表按钮组 -->
+                    <div class="flex space-x-4">
+                        <button @click="currentReport = 'trial-balance'" 
+                                :class="currentReport === 'trial-balance' ? 'bg-blue-100 text-blue-700' : 'bg-white text-gray-600 hover:bg-gray-100'"
+                                class="px-4 py-2 rounded-lg font-medium text-sm transition">
+                            科目余额表
+                        </button>
+                        <button @click="currentReport = 'balance-sheet'" 
+                                :class="currentReport === 'balance-sheet' ? 'bg-blue-100 text-blue-700' : 'bg-white text-gray-600 hover:bg-gray-100'"
+                                class="px-4 py-2 rounded-lg font-medium text-sm transition">
+                            资产负债表
+                        </button>
+                        <button @click="currentReport = 'income-statement'" 
+                                :class="currentReport === 'income-statement' ? 'bg-blue-100 text-blue-700' : 'bg-white text-gray-600 hover:bg-gray-100'"
+                                class="px-4 py-2 rounded-lg font-medium text-sm transition">
+                            {{ accountingStandard === 'nonprofit' ? '业务活动表' : '利润表' }}
+                        </button>
+                        <button @click="navigateToDashboard" 
+                                class="px-4 py-2 rounded-lg font-medium text-sm transition bg-gradient-to-r from-blue-500 to-purple-500 text-white hover:from-blue-600 hover:to-purple-600">
+                            可视化分析看板
+                        </button>
+                    </div>
+                    
+                    <!-- 右侧：期间范围选择器 -->
+                    <div class="flex items-center space-x-3">
+                        <label class="text-sm text-gray-600">起始期间:</label>
+                        <el-date-picker
+                            v-model="reportStartPeriod"
+                            type="month"
+                            placeholder="选择起始期间"
+                            format="YYYY.MM"
+                            value-format="YYYY-MM"
+                            :clearable="false"
+                            style="width: 130px;"
+                            @change="updateReportPeriod"
+                        ></el-date-picker>
+                        
+                        <label class="text-sm text-gray-600">结束期间:</label>
+                        <el-date-picker
+                            v-model="reportEndPeriod"
+                            type="month"
+                            placeholder="选择结束期间"
+                            format="YYYY.MM"
+                            value-format="YYYY-MM"
+                            :clearable="false"
+                            style="width: 130px;"
+                            @change="updateReportPeriod"
+                        ></el-date-picker>
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <!-- 主内容区 -->
+        <main class="max-w-7xl mx-auto px-6 py-4">
+            <!-- 会计科目管理模块 -->
+            <div v-if="currentModule === 'accounts'">
+                <!-- 工具栏 -->
+                <div class="mb-6 space-y-4">
+                    <!-- 第一行：按钮和搜索 -->
+                    <div class="flex space-x-4 items-center">
+                        <button @click="openCreateModal" 
+                                class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium flex items-center space-x-2 transition">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                            </svg>
+                            <span>新建科目</span>
+                        </button>
+                        <button @click="openImportModal" 
+                                class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg font-medium flex items-center space-x-2 transition">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
+                            </svg>
+                            <span>导入准则科目</span>
+                        </button>
+                        <!-- 搜索框 -->
+                        <div class="flex-1 max-w-md">
+                            <div class="relative">
+                                <input type="text" 
+                                       v-model="accountSearch" 
+                                       placeholder="搜索科目代码或名称..."
+                                       class="w-full border rounded-lg px-4 py-2 pl-10 focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                <svg class="w-5 h-5 absolute left-3 top-2.5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                                </svg>
+                                <button v-if="accountSearch" 
+                                        @click="accountSearch = ''"
+                                        class="absolute right-3 top-2.5 text-gray-400 hover:text-gray-600">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 树形科目列表 -->
+                <div class="bg-white rounded-lg shadow">
+                    <div v-if="loading" class="p-8 text-center text-gray-500">
+                        <svg class="animate-spin h-8 w-8 mx-auto text-blue-600" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        <p class="mt-2">加载中...</p>
+                    </div>
+                    <div v-else-if="filteredTreeData.length === 0 && accountSearch" class="p-8 text-center text-gray-500">
+                        <svg class="h-12 w-12 mx-auto text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                        </svg>
+                        <p class="mt-2">未找到匹配 "{{ accountSearch }}" 的科目</p>
+                    </div>
+                    <div v-else-if="filteredTreeData.length === 0" class="p-8 text-center text-gray-500">
+                        <svg class="h-12 w-12 mx-auto text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                        </svg>
+                        <p class="mt-2">暂无科目数据，请点击"导入准则科目"或"新建科目"</p>
+                    </div>
+                    <div v-else class="p-4 divide-y divide-gray-100">
+                        <tree-node 
+                            v-for="category in filteredTreeData" 
+                            :key="category.name"
+                            :node="category"
+                            :level="0"
+                            :search="accountSearch"
+                            @edit="editAccount"
+                            @delete="deleteAccount">
+                        </tree-node>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 会计凭证管理模块 -->
+            <div v-else-if="currentModule === 'vouchers'">
+                <!-- 工具栏 -->
+                <div class="mb-6 space-y-4">
+                    <!-- 第一行：新建按钮和搜索 -->
+                    <div class="flex space-x-4 items-center">
+                        <button @click="openVoucherCreateModal" 
+                                class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium flex items-center space-x-2 transition">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                            </svg>
+                            <span>新建凭证</span>
+                        </button>
+                        <div class="flex-1 max-w-md">
+                            <div class="relative">
+                                <input type="text" 
+                                       v-model="voucherFilter.search" 
+                                       @keyup.enter="loadVouchers"
+                                       placeholder="搜索凭证号或摘要..."
+                                       class="w-full border rounded-lg px-4 py-2 pl-10 focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                <svg class="w-5 h-5 absolute left-3 top-2.5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                                </svg>
+                            </div>
+                        </div>
+                        <select v-model="voucherFilter.status" @change="loadVouchers"
+                                class="border rounded px-3 py-2">
+                            <option value="">全部状态</option>
+                            <option value="draft">编制</option>
+                            <option value="audited">已审核</option>
+                            <option value="posted">已记账</option>
+                        </select>
+                    </div>
+                    
+                    <!-- 第二行：日期筛选 -->
+                    <div class="flex space-x-4 items-center bg-gray-50 p-3 rounded-lg">
+                        <span class="text-sm font-medium text-gray-700">日期筛选:</span>
+                        <div class="flex items-center space-x-2">
+                            <label class="text-sm text-gray-600">起始日期</label>
+                            <input type="date" 
+                                   v-model="voucherFilter.date_from" 
+                                   @change="loadVouchers"
+                                   class="border rounded px-3 py-1.5 text-sm">
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <label class="text-sm text-gray-600">结束日期</label>
+                            <input type="date" 
+                                   v-model="voucherFilter.date_to" 
+                                   @change="loadVouchers"
+                                   class="border rounded px-3 py-1.5 text-sm">
+                        </div>
+                        <button @click="clearDateFilter"
+                                class="text-sm text-gray-500 hover:text-gray-700 underline">
+                            清除日期筛选
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- 凭证列表 -->
+                <div class="bg-white rounded-lg shadow overflow-hidden">
+                    <div v-if="vouchers.length === 0" class="p-8 text-center text-gray-500">
+                        <svg class="h-12 w-12 mx-auto text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                        </svg>
+                        <p class="mt-2">暂无凭证数据</p>
+                    </div>
+                    <table v-else class="w-full">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-4 py-3 text-left text-sm font-medium text-gray-600">凭证号</th>
+                                <th class="px-4 py-3 text-left text-sm font-medium text-gray-600">日期</th>
+                                <th class="px-4 py-3 text-left text-sm font-medium text-gray-600">摘要</th>
+                                <th class="px-4 py-3 text-right text-sm font-medium text-gray-600">借方</th>
+                                <th class="px-4 py-3 text-right text-sm font-medium text-gray-600">贷方</th>
+                                <th class="px-4 py-3 text-left text-sm font-medium text-gray-600">状态</th>
+                                <th class="px-4 py-3 text-left text-sm font-medium text-gray-600">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100">
+                            <tr v-for="v in vouchers" :key="v.id" 
+                                @click="viewVoucher(v)"
+                                class="hover:bg-blue-50 cursor-pointer transition">
+                                <td class="px-4 py-3 text-sm font-medium text-blue-600">{{ v.voucher_number }}</td>
+                                <td class="px-4 py-3 text-sm">{{ v.voucher_date }}</td>
+                                <td class="px-4 py-3 text-sm">{{ v.entries[0]?.summary || '-' }}</td>
+                                <td class="px-4 py-3 text-sm text-right">
+                                    {{ v.entries.reduce((sum, e) => sum + (e.debit_amount || 0), 0).toFixed(2) }}
+                                </td>
+                                <td class="px-4 py-3 text-sm text-right">
+                                    {{ v.entries.reduce((sum, e) => sum + (e.credit_amount || 0), 0).toFixed(2) }}
+                                </td>
+                                <td class="px-4 py-3">
+                                    <span :class="{
+                                        'bg-gray-200 text-gray-700': v.status === 'draft',
+                                        'bg-blue-100 text-blue-700': v.status === 'audited',
+                                        'bg-green-100 text-green-700': v.status === 'posted'
+                                    }" class="px-2 py-1 rounded text-sm font-medium">
+                                        {{ v.status === 'draft' ? '编制' : v.status === 'audited' ? '已审核' : '已记账' }}
+                                    </span>
+                                </td>
+                                <td class="px-4 py-3 text-sm" @click.stop>
+                                    <button @click="viewVoucher(v)"
+                                            class="text-blue-600 hover:text-blue-800 mr-2 font-medium">查看</button>
+                                    <button v-if="v.status === 'draft'" @click="editVoucher(v)"
+                                            class="text-blue-600 hover:text-blue-800 mr-2">编辑</button>
+                                    <button v-if="v.status === 'draft'" @click="auditVoucher(v)"
+                                            class="text-green-600 hover:text-green-800 mr-2">审核</button>
+                                    <button v-if="v.status === 'draft'" @click="deleteVoucher(v.id)"
+                                            class="text-red-600 hover:text-red-800 mr-2">删除</button>
+                                    <button v-if="v.status === 'audited'" @click="postVoucher(v)"
+                                            class="text-green-600 hover:text-green-800 mr-2">记账</button>
+                                    <button v-if="v.status === 'audited'" @click="unauditVoucher(v)"
+                                            class="text-orange-600 hover:text-orange-800">反审核</button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 查看凭证详情模态框 -->
+            <div v-if="showViewModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50" @click.self="closeViewModal">
+                <div class="bg-white rounded-lg shadow-xl w-full max-w-5xl mx-4 max-h-[90vh] overflow-y-auto">
+                    <div class="p-6">
+                        <!-- 凭证标题 -->
+                        <div class="flex items-center justify-between mb-6">
+                            <div class="flex items-center space-x-4">
+                                <h2 class="text-2xl font-bold text-gray-800">
+                                    {{ viewingVoucher.voucher_word }}-{{ viewingVoucher.voucher_number }}
+                                </h2>
+                                <span :class="{
+                                    'bg-gray-200 text-gray-700': viewingVoucher.status === 'draft',
+                                    'bg-blue-100 text-blue-700': viewingVoucher.status === 'audited',
+                                    'bg-green-100 text-green-700': viewingVoucher.status === 'posted'
+                                }" class="px-3 py-1 rounded-full text-sm font-medium">
+                                    {{ viewingVoucher.status === 'draft' ? '编制' : viewingVoucher.status === 'audited' ? '已审核' : '已记账' }}
+                                </span>
+                            </div>
+                            <button @click="closeViewModal" class="text-gray-400 hover:text-gray-600">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                                </svg>
+                            </button>
+                        </div>
+
+                        <!-- 凭证基本信息 -->
+                        <div class="grid grid-cols-5 gap-4 mb-6 bg-gray-50 p-4 rounded-lg">
+                            <div>
+                                <label class="text-xs text-gray-500 uppercase tracking-wide">凭证号</label>
+                                <div class="text-lg font-semibold text-blue-600 mt-1">{{ viewingVoucher.voucher_number }}</div>
+                            </div>
+                            <div>
+                                <label class="text-xs text-gray-500 uppercase tracking-wide">凭证字</label>
+                                <div class="text-lg font-semibold mt-1">{{ viewingVoucher.voucher_word }}</div>
+                            </div>
+                            <div>
+                                <label class="text-xs text-gray-500 uppercase tracking-wide">记账日期</label>
+                                <div class="text-lg font-semibold mt-1">{{ viewingVoucher.voucher_date }}</div>
+                            </div>
+                            <div>
+                                <label class="text-xs text-gray-500 uppercase tracking-wide">附单据数</label>
+                                <div class="text-lg font-semibold mt-1">{{ viewingVoucher.attachment_count }} 张</div>
+                            </div>
+                            <div>
+                                <label class="text-xs text-gray-500 uppercase tracking-wide">分录数</label>
+                                <div class="text-lg font-semibold mt-1">{{ viewingVoucher.entries.length }} 条</div>
+                            </div>
+                        </div>
+
+                        <!-- 人员信息 -->
+                        <div class="grid grid-cols-3 gap-4 mb-6 bg-blue-50 p-4 rounded-lg">
+                            <div>
+                                <label class="text-xs text-gray-500 uppercase tracking-wide">编制人</label>
+                                <div class="text-base font-semibold mt-1">{{ viewingVoucher.creator || '-' }}</div>
+                            </div>
+                            <div>
+                                <label class="text-xs text-gray-500 uppercase tracking-wide">审核人</label>
+                                <div class="text-base font-semibold mt-1">{{ viewingVoucher.auditor || '-' }}</div>
+                            </div>
+                            <div>
+                                <label class="text-xs text-gray-500 uppercase tracking-wide">记账人</label>
+                                <div class="text-base font-semibold mt-1">{{ viewingVoucher.poster || '-' }}</div>
+                            </div>
+                        </div>
+
+                        <!-- 时间信息 -->
+                        <div class="grid grid-cols-2 gap-4 mb-6 bg-gray-50 p-4 rounded-lg">
+                            <div>
+                                <label class="text-xs text-gray-500 uppercase tracking-wide">创建时间</label>
+                                <div class="text-sm font-medium mt-1">{{ viewingVoucher.created_at || '-' }}</div>
+                            </div>
+                            <div>
+                                <label class="text-xs text-gray-500 uppercase tracking-wide">更新时间</label>
+                                <div class="text-sm font-medium mt-1">{{ viewingVoucher.updated_at || '-' }}</div>
+                            </div>
+                        </div>
+
+                        <!-- 分录明细表 -->
+                        <div class="mb-6">
+                            <h3 class="text-lg font-semibold mb-3">分录明细</h3>
+                            <table class="w-full border-collapse border border-gray-300">
+                                <thead class="bg-gray-100">
+                                    <tr>
+                                        <th class="border border-gray-300 px-4 py-2 text-left text-sm font-medium">摘要</th>
+                                        <th class="border border-gray-300 px-4 py-2 text-left text-sm font-medium">科目代码</th>
+                                        <th class="border border-gray-300 px-4 py-2 text-left text-sm font-medium">科目名称</th>
+                                        <th class="border border-gray-300 px-4 py-2 text-right text-sm font-medium">借方金额</th>
+                                        <th class="border border-gray-300 px-4 py-2 text-right text-sm font-medium">贷方金额</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr v-for="(entry, idx) in viewingVoucher.entries" :key="idx" class="hover:bg-gray-50">
+                                        <td class="border border-gray-300 px-4 py-2 text-sm">{{ entry.summary || '-' }}</td>
+                                        <td class="border border-gray-300 px-4 py-2 text-sm font-medium">{{ entry.account_code }}</td>
+                                        <td class="border border-gray-300 px-4 py-2 text-sm">{{ entry.account_name }}</td>
+                                        <td class="border border-gray-300 px-4 py-2 text-sm text-right font-medium">
+                                            {{ entry.debit_amount > 0 ? entry.debit_amount.toFixed(2) : '-' }}
+                                        </td>
+                                        <td class="border border-gray-300 px-4 py-2 text-sm text-right font-medium">
+                                            {{ entry.credit_amount > 0 ? entry.credit_amount.toFixed(2) : '-' }}
+                                        </td>
+                                    </tr>
+                                </tbody>
+                                <tfoot class="bg-blue-50 font-semibold">
+                                    <tr>
+                                        <td colspan="3" class="border border-gray-300 px-4 py-2 text-sm text-right">合计</td>
+                                        <td class="border border-gray-300 px-4 py-2 text-sm text-right text-blue-600">
+                                            {{ viewingVoucher.entries.reduce((sum, e) => sum + (e.debit_amount || 0), 0).toFixed(2) }}
+                                        </td>
+                                        <td class="border border-gray-300 px-4 py-2 text-sm text-right text-blue-600">
+                                            {{ viewingVoucher.entries.reduce((sum, e) => sum + (e.credit_amount || 0), 0).toFixed(2) }}
+                                        </td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+
+                        <!-- 操作按钮 -->
+                        <div class="flex justify-end space-x-3">
+                            <button v-if="viewingVoucher.status === 'draft'" @click="editFromView"
+                                    class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium transition">
+                                编辑凭证
+                            </button>
+                            <button v-if="viewingVoucher.status === 'draft'" @click="auditFromView"
+                                    class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg font-medium transition">
+                                审核
+                            </button>
+                            <button v-if="viewingVoucher.status === 'audited'" @click="postFromView"
+                                    class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg font-medium transition">
+                                记账
+                            </button>
+                            <button v-if="viewingVoucher.status === 'audited'" @click="unauditFromView"
+                                    class="bg-orange-600 hover:bg-orange-700 text-white px-4 py-2 rounded-lg font-medium transition">
+                                反审核
+                            </button>
+                            <button @click="closeViewModal"
+                                    class="bg-gray-200 hover:bg-gray-300 text-gray-700 px-4 py-2 rounded-lg font-medium transition">
+                                关闭
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- 新建/编辑科目弹窗 -->
+        <div v-if="showCreateModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50" @click.self="closeCreateModal">
+            <div class="bg-white rounded-lg shadow-xl w-full max-w-md mx-4 transform transition-all">
+                <div class="px-6 py-4 border-b flex items-center justify-between">
+                    <h3 class="text-lg font-semibold text-gray-800">{{ editingAccount ? '编辑科目' : '新建科目' }}</h3>
+                    <button @click="closeCreateModal" class="text-gray-400 hover:text-gray-600">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </div>
+                <form @submit.prevent="submitForm" class="p-6 space-y-4">
+                    <!-- 科目编号 -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">科目编号 <span class="text-red-500">*</span></label>
+                        <input v-model="form.code" 
+                               @blur="validateCode"
+                               :disabled="!!editingAccount"
+                               type="text" 
+                               placeholder="如: 1001, 100101"
+                               class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 disabled:bg-gray-100 disabled:text-gray-600 transition">
+                        <p v-if="codeError" class="mt-1 text-sm text-red-600">{{ codeError }}</p>
+                    </div>
+
+                    <!-- 科目名称 -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">科目名称 <span class="text-red-500">*</span></label>
+                        <input v-model="form.name" 
+                               type="text" 
+                               required
+                               placeholder="请输入科目名称"
+                               class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition">
+                    </div>
+
+                    <!-- 科目大类 -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">科目大类 <span class="text-red-500">*</span></label>
+                        <select v-model="form.category" 
+                                :disabled="codeInfo.level > 1"
+                                class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 disabled:bg-gray-100 disabled:text-gray-600 transition">
+                            <option value="">请选择科目大类</option>
+                            <option v-for="cat in categories" :key="cat" :value="cat">{{ cat }}</option>
+                        </select>
+                        <p v-if="codeInfo.level > 1" class="mt-1 text-sm text-gray-500">
+                            二级及以下科目大类必须与上级一致
+                        </p>
+                    </div>
+
+                    <!-- 科目级别（只读） -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">科目级别</label>
+                        <input v-model="levelText" 
+                               disabled
+                               class="w-full px-3 py-2 border rounded-lg bg-gray-100 text-gray-600">
+                    </div>
+
+                    <!-- 上级科目（只读） -->
+                    <div v-if="codeInfo.level > 1">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">上级科目</label>
+                        <input :value="codeInfo.parent_code + ' - ' + codeInfo.parent_name" 
+                               disabled
+                               class="w-full px-3 py-2 border rounded-lg bg-gray-100 text-gray-600">
+                    </div>
+
+                    <!-- 余额方向 -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">余额方向 <span class="text-red-500">*</span></label>
+                        <select v-model="form.direction" 
+                                class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition">
+                            <option value="借">借</option>
+                            <option value="贷">贷</option>
+                        </select>
+                    </div>
+
+                    <!-- 按钮 -->
+                    <div class="flex justify-end space-x-3 pt-4">
+                        <button type="button" 
+                                @click="closeCreateModal"
+                                class="px-4 py-2 border rounded-lg text-gray-700 hover:bg-gray-50 transition">
+                            取消
+                        </button>
+                        <button type="submit" 
+                                :disabled="!isFormValid"
+                                class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition">
+                            {{ editingAccount ? '保存' : '创建' }}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- 导入准则科目弹窗 -->
+        <div v-if="showImportModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50" @click.self="closeImportModal">
+            <div class="bg-white rounded-lg shadow-xl w-full max-w-md mx-4 transform transition-all">
+                <div class="px-6 py-4 border-b flex items-center justify-between">
+                    <h3 class="text-lg font-semibold text-gray-800">导入准则科目</h3>
+                    <button @click="closeImportModal" class="text-gray-400 hover:text-gray-600">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </div>
+                <div class="p-6 space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">选择会计准则</label>
+                        <select v-model="importStandard" 
+                                class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition">
+                            <option value="enterprise">企业会计准则</option>
+                            <option value="small_enterprise">小企业会计准则</option>
+                            <option value="nonprofit">民间非营利组织会计准则</option>
+                        </select>
+                    </div>
+                    <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
+                        <div class="flex">
+                            <svg class="w-5 h-5 text-yellow-600 mr-2 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+                            </svg>
+                            <p class="text-sm text-yellow-700">此操作将清空当前所有科目并覆盖，是否继续？</p>
+                        </div>
+                    </div>
+                    <div class="flex justify-end space-x-3">
+                        <button @click="closeImportModal" 
+                                class="px-4 py-2 border rounded-lg text-gray-700 hover:bg-gray-50 transition">
+                            取消
+                        </button>
+                        <button @click="confirmImport" 
+                                class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition">
+                            确认导入
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 凭证录入/编辑模态框 -->
+        <div v-if="showVoucherModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+            <div class="bg-white rounded-lg shadow-xl w-full max-w-4xl mx-4 max-h-[90vh] overflow-y-auto">
+                <div class="p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-xl font-bold">{{ editingVoucher ? '编辑凭证' : '新建凭证' }}</h2>
+                        <button @click="closeVoucherModal" class="text-gray-400 hover:text-gray-600">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                            </svg>
+                        </button>
+                    </div>
+                    
+                    <!-- 表头 -->
+                    <div class="grid grid-cols-3 gap-4 mb-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">日期 <span class="text-red-500">*</span></label>
+                            <input type="date" v-model="voucherForm.voucher_date" 
+                                   class="w-full border rounded px-3 py-2 focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">附单据数</label>
+                            <input type="number" v-model="voucherForm.attachment_count" 
+                                   class="w-full border rounded px-3 py-2" min="0">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">编制人 <span class="text-red-500">*</span></label>
+                            <input type="text" v-model="voucherForm.creator" 
+                                   required
+                                   placeholder="请输入编制人姓名"
+                                   class="w-full border rounded px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                        </div>
+                    </div>
+                    
+                    <!-- 分录表格 -->
+                    <table class="w-full border mb-4">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-3 py-2 text-left border text-sm font-medium">摘要</th>
+                                <th class="px-3 py-2 text-left border text-sm font-medium">科目</th>
+                                <th class="px-3 py-2 text-right border text-sm font-medium">借方金额</th>
+                                <th class="px-3 py-2 text-right border text-sm font-medium">贷方金额</th>
+                                <th class="px-3 py-2 border text-sm font-medium w-20">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr v-for="(entry, idx) in voucherForm.entries" :key="idx">
+                                <td class="px-3 py-2 border">
+                                    <input type="text" v-model="entry.summary" 
+                                           class="w-full border rounded px-2 py-1 text-sm">
+                                </td>
+                                <td class="px-3 py-2 border">
+                                    <div class="relative">
+                                        <input type="text" 
+                                               v-model="entry.account_search"
+                                               @input="searchAccount(idx)"
+                                               @focus="showAccountSuggestions(idx)"
+                                               @blur="hideAccountSuggestions(idx)"
+                                               placeholder="输入科目代码或名称"
+                                               class="w-full border rounded px-2 py-1 text-sm">
+                                        <!-- 科目提示列表 -->
+                                        <div v-if="entry.show_suggestions && filteredAccounts(idx).length > 0" 
+                                             class="absolute z-10 w-full bg-white border rounded shadow-lg mt-1 max-h-48 overflow-y-auto">
+                                            <div v-for="acc in filteredAccounts(idx)" 
+                                                 :key="acc.id"
+                                                 @click="selectAccount(idx, acc)"
+                                                 class="px-3 py-2 hover:bg-blue-50 cursor-pointer text-sm">
+                                                <span class="font-medium">{{ acc.code }}</span>
+                                                <span class="text-gray-600 ml-2">{{ acc.name }}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="px-3 py-2 border">
+                                    <input type="number" v-model="entry.debit_amount" 
+                                           @input="entry.credit_amount = 0"
+                                           class="w-full border rounded px-2 py-1 text-sm text-right" 
+                                           min="0" step="0.01">
+                                </td>
+                                <td class="px-3 py-2 border">
+                                    <input type="number" v-model="entry.credit_amount" 
+                                           @input="entry.debit_amount = 0"
+                                           class="w-full border rounded px-2 py-1 text-sm text-right" 
+                                           min="0" step="0.01">
+                                </td>
+                                <td class="px-3 py-2 border text-center">
+                                    <button @click="removeEntry(idx)" 
+                                            class="text-red-600 hover:text-red-800 text-sm">删除</button>
+                                </td>
+                            </tr>
+                        </tbody>
+                        <tfoot class="bg-gray-100">
+                            <tr>
+                                <td colspan="2" class="px-3 py-2 border font-bold text-sm">合计</td>
+                                <td class="px-3 py-2 border text-right font-bold text-sm">
+                                    {{ totalDebit.toFixed(2) }}
+                                </td>
+                                <td class="px-3 py-2 border text-right font-bold text-sm">
+                                    {{ totalCredit.toFixed(2) }}
+                                </td>
+                                <td class="px-3 py-2 border"></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                    
+                    <!-- 差额提示 -->
+                    <div v-if="balanceDiff !== 0" class="mb-4 p-3 bg-red-50 border border-red-200 rounded text-red-600 text-sm">
+                        借贷差额: {{ balanceDiff.toFixed(2) }}（需平衡才能保存）
+                    </div>
+                    <div v-else-if="totalDebit > 0" class="mb-4 p-3 bg-green-50 border border-green-200 rounded text-green-600 text-sm">
+                        借贷平衡 ✓
+                    </div>
+                    
+                    <!-- 操作按钮 -->
+                    <div class="flex justify-between">
+                        <button @click="addEntry" 
+                                class="bg-gray-200 hover:bg-gray-300 px-4 py-2 rounded text-sm">
+                            + 添加分录
+                        </button>
+                        <div class="space-x-2">
+                            <button @click="closeVoucherModal" 
+                                    class="bg-gray-200 hover:bg-gray-300 px-4 py-2 rounded text-sm">
+                                取消
+                            </button>
+                            <button @click="saveVoucher" 
+                                    :disabled="balanceDiff !== 0 || totalDebit === 0"
+                                    :class="balanceDiff !== 0 || totalDebit === 0 ? 'bg-gray-400 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-700'"
+                                    class="text-white px-4 py-2 rounded text-sm">
+                                保存
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 审核/记账模态框 -->
+        <div v-if="showStatusModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+            <div class="bg-white rounded-lg shadow-xl w-full max-w-md mx-4 p-6">
+                <h2 class="text-xl font-bold mb-4">{{ statusModalTitle }}</h2>
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">{{ statusModalLabel }} <span class="text-red-500">*</span></label>
+                    <input type="text" v-model="statusForm.person" 
+                           class="w-full border rounded px-3 py-2 focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div class="flex justify-end space-x-2">
+                    <button @click="showStatusModal = false" 
+                            class="bg-gray-200 hover:bg-gray-300 px-4 py-2 rounded">
+                        取消
+                    </button>
+                    <button @click="confirmStatusChange" 
+                            class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded">
+                        确认
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 报表模块 -->
+        <div v-if="currentModule === 'reports'" class="max-w-7xl mx-auto">
+            <!-- 科目余额表 -->
+            <div v-if="currentReport === 'trial-balance'" class="bg-white rounded-lg shadow-lg overflow-hidden">
+                <!-- 报表标题 -->
+                <div class="py-4 border-b-2 border-gray-300">
+                    <div class="flex items-center justify-between px-6">
+                        <div class="text-center flex-1">
+                            <h1 class="text-xl font-bold text-gray-800">科目余额表</h1>
+                            <p class="text-sm text-gray-600 mt-1">{{ reportYear }} 年 {{ reportMonth }} 月</p>
+                        </div>
+                        <!-- 搜索框 -->
+                        <div class="max-w-xs">
+                            <div class="relative">
+                                <input type="text" 
+                                       v-model="trialBalanceSearch" 
+                                       placeholder="搜索科目代码或名称..."
+                                       class="w-full border rounded-lg px-3 py-1.5 pl-9 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                <svg class="w-4 h-4 absolute left-2.5 top-2 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                                </svg>
+                                <button v-if="trialBalanceSearch" 
+                                        @click="trialBalanceSearch = ''"
+                                        class="absolute right-2 top-2 text-gray-400 hover:text-gray-600">
+                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div v-if="reportLoading" class="p-8 text-center text-gray-500">
+                    <svg class="animate-spin h-8 w-8 mx-auto text-blue-600" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    <p class="mt-2">加载中...</p>
+                </div>
+                
+                <div v-else-if="filteredTrialBalance.length === 0 && trialBalanceSearch" class="p-8 text-center text-gray-500">
+                    <svg class="h-12 w-12 mx-auto text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                    </svg>
+                    <p class="mt-2">未找到匹配 "{{ trialBalanceSearch }}" 的科目</p>
+                </div>
+                
+                <div v-else-if="filteredTrialBalance.length === 0" class="p-8 text-center text-gray-500">
+                    <p>暂无数据</p>
+                </div>
+                
+                <div v-else class="overflow-x-auto">
+                    <table class="w-full border-collapse min-w-[900px]">
+                        <thead>
+                            <tr class="bg-gray-100 border-b-2 border-gray-400">
+                                <th class="border border-gray-300 px-2 py-2 text-xs font-bold text-center w-24">科目编码</th>
+                                <th class="border border-gray-300 px-2 py-2 text-xs font-bold text-left w-32">科目名称</th>
+                                <th class="border border-gray-300 px-2 py-2 text-xs font-bold text-right w-20">期初借方</th>
+                                <th class="border border-gray-300 px-2 py-2 text-xs font-bold text-right w-20">期初贷方</th>
+                                <th class="border border-gray-300 px-2 py-2 text-xs font-bold text-right w-20">本期借方</th>
+                                <th class="border border-gray-300 px-2 py-2 text-xs font-bold text-right w-20">本期贷方</th>
+                                <th class="border border-gray-300 px-2 py-2 text-xs font-bold text-right w-20">期末借方</th>
+                                <th class="border border-gray-300 px-2 py-2 text-xs font-bold text-right w-20">期末贷方</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <template v-for="item in filteredTrialBalance" :key="item.account_id">
+                                <tr @click="item.has_children && toggleTrialBalanceRow(item)"
+                                    :class="{
+                                        'cursor-pointer hover:bg-blue-50': item.has_children,
+                                        'bg-gray-50': item.has_children
+                                    }"
+                                    class="border-b border-gray-200">
+                                    <td class="border border-gray-300 px-2 py-1.5 text-xs text-center">
+                                        <span v-if="item.has_children" 
+                                              @click.stop="toggleTrialBalanceRow(item)"
+                                              class="inline-flex items-center justify-center w-5 h-5 rounded hover:bg-blue-100 transition-transform duration-200"
+                                              :class="item.expanded ? 'rotate-90' : ''">
+                                            <svg class="w-3 h-3 text-blue-600" fill="currentColor" viewBox="0 0 20 20">
+                                                <path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd"/>
+                                            </svg>
+                                        </span>
+                                        <span v-else class="inline-block w-5"></span>
+                                        {{ item.account_code }}
+                                    </td>
+                                    <td class="border border-gray-300 px-2 py-1.5 text-xs">{{ item.account_name }}</td>
+                                    <td class="border border-gray-300 px-2 py-1.5 text-xs text-right font-mono">{{ formatAmount(item.opening_debit) }}</td>
+                                    <td class="border border-gray-300 px-2 py-1.5 text-xs text-right font-mono">{{ formatAmount(item.opening_credit) }}</td>
+                                    <td class="border border-gray-300 px-2 py-1.5 text-xs text-right font-mono">{{ formatAmount(item.current_debit) }}</td>
+                                    <td class="border border-gray-300 px-2 py-1.5 text-xs text-right font-mono">{{ formatAmount(item.current_credit) }}</td>
+                                    <td class="border border-gray-300 px-2 py-1.5 text-xs text-right font-mono" 
+                                        :class="{'text-red-600 font-bold': item.closing_debit < 0}">
+                                        {{ formatAmount(item.closing_debit) }}
+                                    </td>
+                                    <td class="border border-gray-300 px-2 py-1.5 text-xs text-right font-mono"
+                                        :class="{'text-red-600 font-bold': item.closing_credit < 0}">
+                                        {{ formatAmount(item.closing_credit) }}
+                                    </td>
+                                </tr>
+                                <!-- 子科目行 -->
+                                <tr v-for="child in getChildrenByParent(item.account_code)" 
+                                    :key="child.account_id"
+                                    v-show="item.expanded"
+                                    class="bg-white border-b border-gray-200">
+                                    <td class="border border-gray-300 px-2 py-1.5 text-xs text-center pl-6">{{ child.account_code }}</td>
+                                    <td class="border border-gray-300 px-2 py-1.5 text-xs pl-2">{{ child.account_name }}</td>
+                                    <td class="border border-gray-300 px-2 py-1.5 text-xs text-right font-mono">{{ formatAmount(child.opening_debit) }}</td>
+                                    <td class="border border-gray-300 px-2 py-1.5 text-xs text-right font-mono">{{ formatAmount(child.opening_credit) }}</td>
+                                    <td class="border border-gray-300 px-2 py-1.5 text-xs text-right font-mono">{{ formatAmount(child.current_debit) }}</td>
+                                    <td class="border border-gray-300 px-2 py-1.5 text-xs text-right font-mono">{{ formatAmount(child.current_credit) }}</td>
+                                    <td class="border border-gray-300 px-2 py-1.5 text-xs text-right font-mono">{{ formatAmount(child.closing_debit) }}</td>
+                                    <td class="border border-gray-300 px-2 py-1.5 text-xs text-right font-mono">{{ formatAmount(child.closing_credit) }}</td>
+                                </tr>
+                            </template>
+                        </tbody>
+                        <tfoot>
+                            <tr class="bg-gray-200 font-bold border-t-2 border-gray-400">
+                                <td class="border border-gray-300 px-2 py-2 text-xs text-center" colspan="2">合 计</td>
+                                <td class="border border-gray-300 px-2 py-2 text-xs text-right font-mono">{{ formatAmount(trialBalance.totals.opening_debit) }}</td>
+                                <td class="border border-gray-300 px-2 py-2 text-xs text-right font-mono">{{ formatAmount(trialBalance.totals.opening_credit) }}</td>
+                                <td class="border border-gray-300 px-2 py-2 text-xs text-right font-mono">{{ formatAmount(trialBalance.totals.current_debit) }}</td>
+                                <td class="border border-gray-300 px-2 py-2 text-xs text-right font-mono">{{ formatAmount(trialBalance.totals.current_credit) }}</td>
+                                <td class="border border-gray-300 px-2 py-2 text-xs text-right font-mono">{{ formatAmount(trialBalance.totals.closing_debit) }}</td>
+                                <td class="border border-gray-300 px-2 py-2 text-xs text-right font-mono">{{ formatAmount(trialBalance.totals.closing_credit) }}</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+                
+                <!-- 平衡状态提示 -->
+                <div v-if="trialBalance.is_balanced" class="p-3 bg-green-50 border-t-2 border-green-300 text-green-700 text-sm text-center font-medium">
+                    试算平衡 ✓
+                </div>
+                <div v-else class="p-3 bg-red-50 border-t-2 border-red-300 text-red-700 text-sm text-center font-medium">
+                    试算不平衡，请检查凭证数据
+                </div>
+            </div>
+            
+            <!-- 资产负债表 -->
+            <div v-if="currentReport === 'balance-sheet'" class="bg-white rounded-lg shadow-lg overflow-hidden">
+                <!-- 报表标题 -->
+                <div class="text-center py-4 border-b-2 border-gray-300">
+                    <h1 class="text-xl font-bold text-gray-800">资产负债表</h1>
+                    <p class="text-sm text-gray-600 mt-1">{{ reportYear }}年{{ reportMonth }}月</p>
+                </div>
+                
+                <div v-if="reportLoading" class="p-8 text-center text-gray-500">
+                    <svg class="animate-spin h-8 w-8 mx-auto text-blue-600" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    <p class="mt-2">加载中...</p>
+                </div>
+                
+                <div v-else class="overflow-x-auto">
+                    <table class="w-full border-collapse min-w-[1000px]">
+                        <thead>
+                            <tr class="bg-gray-100 border-b-2 border-gray-400">
+                                <th class="border border-gray-300 px-2 py-2 text-xs font-bold text-left w-32">资产</th>
+                                <th class="border border-gray-300 px-2 py-2 text-xs font-bold text-right w-20">期末余额</th>
+                                <th class="border border-gray-300 px-2 py-2 text-xs font-bold text-right w-20">期初余额</th>
+                                <th class="border border-gray-300 px-2 py-2 text-xs font-bold text-left w-32">负债和所有者权益</th>
+                                <th class="border border-gray-300 px-2 py-2 text-xs font-bold text-right w-20">期末余额</th>
+                                <th class="border border-gray-300 px-2 py-2 text-xs font-bold text-right w-20">期初余额</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- 资产和负债权益交替显示 -->
+                            <template v-for="(row, index) in balanceSheetRows" :key="index">
+                                <tr class="border-b border-gray-200"
+                                    :class="{
+                                        'bg-gray-100 font-bold': row.asset_row_type === 'header' || row.liability_row_type === 'header',
+                                        'bg-blue-50 font-bold border-t border-gray-300': row.asset_row_type === 'subtotal' || row.liability_row_type === 'subtotal',
+                                        'bg-green-50 font-bold border-t-2 border-gray-400': row.asset_row_type === 'total' || row.liability_row_type === 'total'
+                                    }">
+                                    <td class="border border-gray-300 px-2 py-1.5 text-xs"
+                                        :style="{ paddingLeft: (row.asset_indent || 0) * 16 + 'px' }">
+                                        {{ row.asset_name || '' }}
+                                    </td>
+                                    <td class="border border-gray-300 px-2 py-1.5 text-xs text-right font-mono"
+                                        :class="{'text-red-600': row.asset_amount < 0}">
+                                        {{ row.asset_row_type === 'header' ? '' : formatAmount(row.asset_amount) }}
+                                    </td>
+                                    <td class="border border-gray-300 px-2 py-1.5 text-xs text-right font-mono"
+                                        :class="{'text-red-600': row.asset_opening < 0}">
+                                        {{ row.asset_row_type === 'header' ? '' : formatAmount(row.asset_opening) }}
+                                    </td>
+                                    <td class="border border-gray-300 px-2 py-1.5 text-xs"
+                                        :style="{ paddingLeft: (row.liability_indent || 0) * 16 + 'px' }">
+                                        {{ row.liability_name || '' }}
+                                    </td>
+                                    <td class="border border-gray-300 px-2 py-1.5 text-xs text-right font-mono"
+                                        :class="{'text-red-600': row.liability_amount < 0}">
+                                        {{ row.liability_row_type === 'header' ? '' : formatAmount(row.liability_amount) }}
+                                    </td>
+                                    <td class="border border-gray-300 px-2 py-1.5 text-xs text-right font-mono"
+                                        :class="{'text-red-600': row.liability_opening < 0}">
+                                        {{ row.liability_row_type === 'header' ? '' : formatAmount(row.liability_opening) }}
+                                    </td>
+                                </tr>
+                            </template>
+                        </tbody>
+                    </table>
+                </div>
+                
+                <!-- 平衡状态提示 -->
+                <div v-if="balanceSheet.is_balanced" class="p-2 bg-green-50 border-t border-green-200 text-green-700 text-xs text-center font-medium">
+                    资产 = 负债 + 所有者权益 ✓
+                </div>
+                <div v-else class="p-2 bg-red-50 border-t border-red-200 text-red-700 text-xs text-center font-medium">
+                    资产负债不平衡，请检查数据
+                </div>
+            </div>
+            
+            <!-- 利润表 -->
+            <div v-if="currentReport === 'income-statement'" class="bg-white rounded-lg shadow-lg overflow-hidden">
+                <!-- 报表标题 -->
+                <div class="text-center py-4 border-b-2 border-gray-300">
+                    <h1 class="text-xl font-bold text-gray-800">{{ accountingStandard === 'nonprofit' ? '业务活动表' : '利润表' }}</h1>
+                    <p class="text-sm text-gray-600 mt-1">{{ reportYear }}年{{ reportMonth }}月</p>
+                </div>
+                
+                <div v-if="reportLoading" class="p-8 text-center text-gray-500">
+                    <svg class="animate-spin h-8 w-8 mx-auto text-blue-600" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    <p class="mt-2">加载中...</p>
+                </div>
+                
+                <div v-else class="overflow-x-auto">
+                    <table class="w-full border-collapse min-w-[600px]">
+                        <thead>
+                            <tr class="bg-gray-100 border-b-2 border-gray-400">
+                                <th class="border border-gray-300 px-2 py-2 text-xs font-bold text-left w-48">项目</th>
+                                <th class="border border-gray-300 px-2 py-2 text-xs font-bold text-right w-24">本期金额</th>
+                                <th class="border border-gray-300 px-2 py-2 text-xs font-bold text-right w-24">上期金额</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- 遍历利润表项目 -->
+                            <template v-for="item in incomeStatement.items" :key="item.item_code">
+                                <tr :class="{
+                                        'bg-gray-100 font-bold': item.row_type === 'header',
+                                        'bg-blue-50 font-bold border-t border-gray-300': item.row_type === 'subtotal',
+                                        'bg-green-50 font-bold border-t-2 border-gray-400': item.row_type === 'total'
+                                    }"
+                                    class="border-b border-gray-200">
+                                    <td class="border border-gray-300 px-2 py-1.5 text-xs"
+                                        :style="{ paddingLeft: (item.indent_level || 0) * 16 + 'px' }">
+                                        {{ item.item_name }}
+                                    </td>
+                                    <td class="border border-gray-300 px-2 py-1.5 text-xs text-right font-mono"
+                                        :class="{'text-red-600': item.amount < 0}">
+                                        {{ item.row_type === 'header' ? '' : formatAmount(item.amount) }}
+                                    </td>
+                                    <td class="border border-gray-300 px-2 py-1.5 text-xs text-right font-mono"
+                                        :class="{'text-red-600': item.prev_amount < 0}">
+                                        {{ item.row_type === 'header' ? '' : formatAmount(item.prev_amount) }}
+                                    </td>
+                                </tr>
+                            </template>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <!-- 明细账穿透 -->
+            <div v-if="currentReport === 'ledger'" class="bg-white rounded-lg shadow-lg overflow-hidden">
+                <div class="p-3 border-b-2 border-gray-300 flex justify-between items-center">
+                    <div>
+                        <h1 class="text-lg font-bold text-gray-800">明细账</h1>
+                        <p class="text-xs text-gray-600">
+                            科目: {{ ledger.account.code }} {{ ledger.account.name }} | 期间: {{ reportYear }} 年 {{ reportMonth }} 月
+                        </p>
+                    </div>
+                    <button @click="currentReport = 'trial-balance'" 
+                            class="bg-gray-200 hover:bg-gray-300 px-3 py-1.5 rounded text-xs font-medium">
+                        返回科目余额表
+                    </button>
+                </div>
+                
+                <div v-if="reportLoading" class="p-8 text-center text-gray-500">
+                    <svg class="animate-spin h-8 w-8 mx-auto text-blue-600" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    <p class="mt-2">加载中...</p>
+                </div>
+                
+                <div v-else class="overflow-x-auto">
+                    <table class="w-full border-collapse min-w-[700px]">
+                        <thead>
+                            <tr class="bg-gray-100 border-b-2 border-gray-400">
+                                <th class="border border-gray-300 px-2 py-2 text-xs font-bold text-center w-20">日期</th>
+                                <th class="border border-gray-300 px-2 py-2 text-xs font-bold text-center w-16">凭证号</th>
+                                <th class="border border-gray-300 px-2 py-2 text-xs font-bold text-left">摘要</th>
+                                <th class="border border-gray-300 px-2 py-2 text-xs font-bold text-right w-20">借方</th>
+                                <th class="border border-gray-300 px-2 py-2 text-xs font-bold text-right w-20">贷方</th>
+                                <th class="border border-gray-300 px-2 py-2 text-xs font-bold text-right w-20">余额</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- 期初余额 -->
+                            <tr class="bg-gray-50 border-b border-gray-200">
+                                <td class="border border-gray-300 px-2 py-1.5 text-xs text-center"></td>
+                                <td class="border border-gray-300 px-2 py-1.5 text-xs text-center"></td>
+                                <td class="border border-gray-300 px-2 py-1.5 text-xs font-medium">期初余额</td>
+                                <td class="border border-gray-300 px-2 py-1.5 text-xs text-right font-mono"></td>
+                                <td class="border border-gray-300 px-2 py-1.5 text-xs text-right font-mono"></td>
+                                <td class="border border-gray-300 px-2 py-1.5 text-xs text-right font-mono font-medium">{{ formatAmount(ledger.opening_balance) }}</td>
+                            </tr>
+                            <!-- 本期发生额 -->
+                            <tr v-for="entry in ledger.entries" 
+                                :key="entry.entry_id"
+                                @click="viewVoucherFromLedger(entry.voucher_id)"
+                                class="border-b border-gray-200 cursor-pointer hover:bg-blue-50">
+                                <td class="border border-gray-300 px-2 py-1.5 text-xs text-center">{{ entry.entry_date }}</td>
+                                <td class="border border-gray-300 px-2 py-1.5 text-xs text-center">{{ entry.voucher_number }}</td>
+                                <td class="border border-gray-300 px-2 py-1.5 text-xs">{{ entry.summary }}</td>
+                                <td class="border border-gray-300 px-2 py-1.5 text-xs text-right font-mono">{{ formatAmount(entry.debit_amount) }}</td>
+                                <td class="border border-gray-300 px-2 py-1.5 text-xs text-right font-mono">{{ formatAmount(entry.credit_amount) }}</td>
+                                <td class="border border-gray-300 px-2 py-1.5 text-xs text-right font-mono">{{ formatAmount(entry.balance) }}</td>
+                            </tr>
+                        </tbody>
+                        <tfoot>
+                            <tr class="bg-gray-200 font-bold border-t-2 border-gray-400">
+                                <td class="border border-gray-300 px-2 py-2 text-xs text-center" colspan="2">本期合计</td>
+                                <td class="border border-gray-300 px-2 py-2 text-xs"></td>
+                                <td class="border border-gray-300 px-2 py-2 text-xs text-right font-mono">{{ formatAmount(ledger.total_debit) }}</td>
+                                <td class="border border-gray-300 px-2 py-2 text-xs text-right font-mono">{{ formatAmount(ledger.total_credit) }}</td>
+                                <td class="border border-gray-300 px-2 py-2 text-xs text-right font-mono font-bold">{{ formatAmount(ledger.closing_balance) }}</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const { createApp, ref, computed, watch, onMounted } = Vue;
+
+        // 树节点组件
+        const TreeNode = {
+            name: 'TreeNode',
+            props: ['node', 'level', 'search'],
+            emits: ['edit', 'delete'],
+            setup(props) {
+                // 默认展开类别和一级科目，搜索时自动展开匹配的节点
+                const expanded = ref(props.node.isCategory || (props.node.level && props.node.level <= 1));
+                
+                // 检查是否匹配搜索
+                const isMatch = computed(() => {
+                    if (!props.search) return false;
+                    const searchLower = props.search.toLowerCase();
+                    const codeMatch = props.node.code && props.node.code.toLowerCase().includes(searchLower);
+                    const nameMatch = props.node.name && props.node.name.toLowerCase().includes(searchLower);
+                    return codeMatch || nameMatch;
+                });
+                
+                // 高亮显示匹配文本
+                const highlightText = (text) => {
+                    if (!props.search || !text) return text;
+                    const searchLower = props.search.toLowerCase();
+                    const index = text.toLowerCase().indexOf(searchLower);
+                    if (index === -1) return text;
+                    const before = text.substring(0, index);
+                    const match = text.substring(index, index + props.search.length);
+                    const after = text.substring(index + props.search.length);
+                    return `${before}<span class="bg-yellow-200 font-semibold">${match}</span>${after}`;
+                };
+                
+                // 搜索时自动展开匹配的节点
+                watch(() => props.search, (newSearch) => {
+                    if (newSearch && isMatch.value && props.node.children) {
+                        expanded.value = true;
+                    }
+                });
+                
+                return { expanded, isMatch, highlightText };
+            },
+            template: `
+                <div>
+                    <div class="tree-node flex items-center py-2 px-2 rounded cursor-pointer"
+                         :style="{ paddingLeft: (level * 20) + 'px' }"
+                         :class="{ 'bg-yellow-50': isMatch }">
+                        <!-- 展开/折叠按钮 -->
+                        <span v-if="node.children && node.children.length" 
+                              @click="expanded = !expanded"
+                              class="w-6 h-6 flex items-center justify-center text-gray-500 hover:text-gray-700 hover:bg-gray-200 rounded transition">
+                            <svg v-if="!expanded" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                            </svg>
+                            <svg v-else class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                            </svg>
+                        </span>
+                        <span v-else class="w-6 h-6"></span>
+                        
+                        <!-- 图标 -->
+                        <span class="mr-2" :class="node.isCategory ? 'text-blue-600' : 'text-gray-400'">
+                            <svg v-if="node.isCategory" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path>
+                            </svg>
+                            <svg v-else class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                            </svg>
+                        </span>
+                        
+                        <!-- 名称（支持高亮） -->
+                        <span class="flex-1" :class="node.isCategory ? 'font-semibold text-gray-800' : 'text-gray-700'">
+                            <span v-if="node.isCategory" v-html="highlightText(node.name)"></span>
+                            <span v-else>
+                                <span v-html="highlightText(node.code)"></span> 
+                                <span v-html="highlightText(node.name)"></span>
+                            </span>
+                        </span>
+                        
+                        <!-- 余额方向标签 -->
+                        <span v-if="!node.isCategory" 
+                              class="mr-2 px-2 py-0.5 text-xs rounded"
+                              :class="node.direction === '借' ? 'bg-blue-100 text-blue-700' : 'bg-green-100 text-green-700'">
+                            {{ node.direction }}
+                        </span>
+                        
+                        <!-- 操作按钮 -->
+                        <div v-if="!node.isCategory" class="action-buttons flex space-x-2">
+                            <button @click.stop="$emit('edit', node)" 
+                                    class="p-1 text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded transition">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                                </svg>
+                            </button>
+                            <button @click.stop="$emit('delete', node)" 
+                                    class="p-1 text-red-600 hover:text-red-800 hover:bg-red-50 rounded transition">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- 子节点 -->
+                    <div v-show="expanded" v-if="node.children">
+                        <tree-node 
+                            v-for="child in node.children" 
+                            :key="child.code || child.name"
+                            :node="child"
+                            :level="level + 1"
+                            :search="search"
+                            @edit="$emit('edit', $event)"
+                            @delete="$emit('delete', $event)">
+                        </tree-node>
+                    </div>
+                </div>
+            `
+        };
+
+        createApp({
+            components: { TreeNode },
+            setup() {
+                const currentModule = ref('accounts');
+                const accounts = ref([]);
+                const loading = ref(false);
+                
+                // ==================== 搜索相关 ====================
+                const accountSearch = ref('');
+                const trialBalanceSearch = ref('');
+                
+                // ==================== 报表相关数据 ====================
+                const currentReport = ref('trial-balance');
+                const reportStartPeriod = ref('2026-01');
+                const reportEndPeriod = ref('2026-06');
+                const reportPeriod = ref('2026-06'); // 使用结束期间作为报表查询期间
+                const reportLoading = ref(false);
+                const accountingStandard = ref('enterprise'); // 准则类型
+                
+                // 加载准则类型
+                const loadAccountingStandard = async () => {
+                    try {
+                        const response = await fetch('/api/accounts/standard');
+                        const data = await response.json();
+                        accountingStandard.value = data.standard;
+                    } catch (error) {
+                        console.error('加载准则类型失败:', error);
+                    }
+                };
+                
+                // 解析期间为年和月（添加空格，显示格式为 "2026 年 06 月"）
+                const reportYear = computed(() => {
+                    return reportPeriod.value ? reportPeriod.value.split('-')[0] : '';
+                });
+                
+                const reportMonth = computed(() => {
+                    return reportPeriod.value ? reportPeriod.value.split('-')[1] : '';
+                });
+                
+                // 更新期间
+                const updateReportPeriod = () => {
+                    // 使用结束期间作为报表查询期间
+                    reportPeriod.value = reportEndPeriod.value;
+                    loadCurrentReport();
+                };
+                
+                // 科目余额表数据
+                const trialBalance = ref({
+                    accounts: [],
+                    children: [],
+                    totals: {
+                        opening_debit: 0,
+                        opening_credit: 0,
+                        current_debit: 0,
+                        current_credit: 0,
+                        closing_debit: 0,
+                        closing_credit: 0
+                    },
+                    is_balanced: true
+                });
+                
+                // 资产负债表数据
+                const balanceSheet = ref({
+                    assets: [],
+                    liabilities: [],
+                    equity: [],
+                    total_assets: 0,
+                    total_liabilities: 0,
+                    total_equity: 0,
+                    is_balanced: true
+                });
+                
+                // 利润表数据
+                const incomeStatement = ref({
+                    items: [],
+                    operating_revenue: 0,
+                    operating_cost: 0,
+                    operating_profit: 0,
+                    operating_investment_profit: 0,
+                    total_profit: 0,
+                    net_profit: 0
+                });
+                
+                // 明细账数据
+                const ledger = ref({
+                    account: { id: 0, code: '', name: '', direction: '' },
+                    period: '',
+                    opening_balance: 0,
+                    entries: [],
+                    total_debit: 0,
+                    total_credit: 0,
+                    closing_balance: 0
+                });
+                
+                // ==================== 报表相关方法 ====================
+                // 金额格式化函数
+                const formatAmount = (amount) => {
+                    // 安全处理 undefined、null、NaN
+                    if (amount === undefined || amount === null || isNaN(amount)) return '-';
+                    if (amount === 0) return '-';
+                    const formatted = Math.abs(amount).toLocaleString('zh-CN', {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2
+                    });
+                    return amount < 0 ? `(${formatted})` : formatted;
+                };
+                
+                // 加载当前报表
+                const loadCurrentReport = async () => {
+                    if (currentReport.value === 'trial-balance') {
+                        await loadTrialBalance();
+                    } else if (currentReport.value === 'balance-sheet') {
+                        await loadBalanceSheet();
+                    } else if (currentReport.value === 'income-statement') {
+                        await loadIncomeStatement();
+                    }
+                };
+                
+                // 加载科目余额表
+                const loadTrialBalance = async () => {
+                    reportLoading.value = true;
+                    try {
+                        const response = await fetch(`/api/reports/trial-balance?period=${reportPeriod.value}`);
+                        if (!response.ok) throw new Error('加载失败');
+                        const data = await response.json();
+                        trialBalance.value = {
+                            ...data,
+                            children: []
+                        };
+                        // 为每个科目添加 expanded 属性，默认展开
+                        trialBalance.value.accounts.forEach(item => {
+                            item.expanded = true; // 默认展开
+                        });
+                        // 自动加载所有一级科目的子科目
+                        for (const item of trialBalance.value.accounts) {
+                            if (item.has_children) {
+                                try {
+                                    const childResponse = await fetch(`/api/reports/trial-balance/children?parent_code=${item.account_code}&period=${reportPeriod.value}`);
+                                    if (childResponse.ok) {
+                                        const children = await childResponse.json();
+                                        children.forEach(child => {
+                                            child.parent_code = item.account_code;
+                                        });
+                                        trialBalance.value.children.push(...children);
+                                    }
+                                } catch (error) {
+                                    console.error('加载子科目失败:', error);
+                                }
+                            }
+                        }
+                    } catch (error) {
+                        console.error('加载科目余额表失败:', error);
+                        alert('加载科目余额表失败');
+                    } finally {
+                        reportLoading.value = false;
+                    }
+                };
+                
+                // 搜索过滤科目余额表
+                const filteredTrialBalance = computed(() => {
+                    if (!trialBalanceSearch.value) return trialBalance.value.accounts || [];
+                    
+                    const searchLower = trialBalanceSearch.value.toLowerCase();
+                    
+                    // 过滤一级科目
+                    return trialBalance.value.accounts.filter(item => {
+                        const codeMatch = item.account_code && item.account_code.toLowerCase().includes(searchLower);
+                        const nameMatch = item.account_name && item.account_name.toLowerCase().includes(searchLower);
+                        return codeMatch || nameMatch;
+                    });
+                });
+
+                // 展开/折叠科目余额表行
+                const toggleTrialBalanceRow = async (item) => {
+                    if (!item.has_children) return;
+                    
+                    // 切换展开状态
+                    item.expanded = !item.expanded;
+                    
+                    if (item.expanded) {
+                        // 加载子科目数据
+                        try {
+                            const response = await fetch(`/api/reports/trial-balance/children?parent_code=${item.account_code}&period=${reportPeriod.value}`);
+                            if (!response.ok) throw new Error('加载失败');
+                            const children = await response.json();
+                            // 存储子科目数据，并标记父科目编码
+                            children.forEach(child => {
+                                child.parent_code = item.account_code;
+                            });
+                            // 添加到 children 数组
+                            trialBalance.value.children = trialBalance.value.children.filter(c => c.parent_code !== item.account_code);
+                            trialBalance.value.children.push(...children);
+                        } catch (error) {
+                            console.error('加载子科目失败:', error);
+                            item.expanded = false;
+                        }
+                    } else {
+                        // 移除子科目数据
+                        trialBalance.value.children = trialBalance.value.children.filter(c => c.parent_code !== item.account_code);
+                    }
+                };
+                
+                // 根据父科目编码获取子科目
+                const getChildrenByParent = (parentCode) => {
+                    return trialBalance.value.children.filter(c => c.parent_code === parentCode);
+                };
+                
+                // 加载资产负债表
+                const loadBalanceSheet = async () => {
+                    reportLoading.value = true;
+                    try {
+                        const response = await fetch(`/api/reports/balance-sheet?period=${reportPeriod.value}`);
+                        if (!response.ok) throw new Error('加载失败');
+                        const data = await response.json();
+                        balanceSheet.value = data;
+                    } catch (error) {
+                        console.error('加载资产负债表失败:', error);
+                        alert('加载资产负债表失败');
+                    } finally {
+                        reportLoading.value = false;
+                    }
+                };
+                
+                // 资产负债表行数据（左右合并）
+                const balanceSheetRows = computed(() => {
+                    const rows = [];
+                    const assets = balanceSheet.value.assets || [];
+                    const liabilities = balanceSheet.value.liabilities || [];
+                    const equity = balanceSheet.value.equity || [];
+                    
+                    // 合并负债和权益
+                    const liabilitiesAndEquity = [...liabilities, ...equity];
+                    
+                    // 取最大行数
+                    const maxRows = Math.max(assets.length, liabilitiesAndEquity.length);
+                    
+                    for (let i = 0; i < maxRows; i++) {
+                        const assetItem = assets[i] || {};
+                        const liabilityItem = liabilitiesAndEquity[i] || {};
+                        
+                        rows.push({
+                            asset_name: assetItem.item_name,
+                            asset_amount: assetItem.amount,
+                            asset_opening: assetItem.opening_amount || 0,
+                            asset_row_type: assetItem.row_type,
+                            asset_indent: assetItem.indent_level,
+                            liability_name: liabilityItem.item_name,
+                            liability_amount: liabilityItem.amount,
+                            liability_opening: liabilityItem.opening_amount || 0,
+                            liability_row_type: liabilityItem.row_type,
+                            liability_indent: liabilityItem.indent_level
+                        });
+                    }
+                    
+                    return rows;
+                });
+                
+                // 加载利润表/业务活动表
+                const loadIncomeStatement = async () => {
+                    reportLoading.value = true;
+                    try {
+                        const response = await fetch(`/api/reports/income-statement?period=${reportPeriod.value}`);
+                        if (!response.ok) throw new Error('加载失败');
+                        const data = await response.json();
+                        incomeStatement.value = data;
+                    } catch (error) {
+                        const reportName = accountingStandard.value === 'nonprofit' ? '业务活动表' : '利润表';
+                        console.error(`加载${reportName}失败:`, error);
+                        alert(`加载${reportName}失败`);
+                    } finally {
+                        reportLoading.value = false;
+                    }
+                };
+                
+                // 加载明细账
+                const loadLedger = async (accountId) => {
+                    reportLoading.value = true;
+                    currentReport.value = 'ledger';
+                    try {
+                        const response = await fetch(`/api/reports/ledger?account_id=${accountId}&period=${reportPeriod.value}`);
+                        if (!response.ok) throw new Error('加载失败');
+                        const data = await response.json();
+                        ledger.value = data;
+                    } catch (error) {
+                        console.error('加载明细账失败:', error);
+                        alert('加载明细账失败');
+                    } finally {
+                        reportLoading.value = false;
+                    }
+                };
+                
+                // 从明细账查看凭证
+                const viewVoucherFromLedger = (voucherId) => {
+                    // 使用现有的凭证查看功能
+                    const voucher = vouchers.value.find(v => v.id === voucherId);
+                    if (voucher) {
+                        viewVoucher(voucher);
+                    } else {
+                        // 如果凭证不在列表中，单独加载
+                        fetch(`/api/vouchers/${voucherId}`)
+                            .then(res => res.json())
+                            .then(data => {
+                                viewingVoucher.value = data;
+                                showViewModal.value = true;
+                            })
+                            .catch(error => {
+                                console.error('加载凭证失败:', error);
+                                alert('加载凭证失败');
+                            });
+                    }
+                };
+                
+                // 跳转到可视化分析看板
+                const navigateToDashboard = () => {
+                    window.location.href = '/dashboard/';
+                };
+                
+                // 监听报表切换
+                watch(currentReport, (newReport) => {
+                    if (newReport !== 'ledger') {
+                        loadCurrentReport();
+                    }
+                });
+                
+                // 监听模块切换
+                watch(currentModule, (newModule) => {
+                    if (newModule === 'reports') {
+                        loadCurrentReport();
+                    }
+                });
+                
+                // ==================== 科目管理相关数据 ====================
+                const showCreateModal = ref(false);
+                const showImportModal = ref(false);
+                const editingAccount = ref(null);
+                const importStandard = ref('enterprise');
+                
+                const form = ref({
+                    code: '',
+                    name: '',
+                    category: '',
+                    direction: '借'
+                });
+                
+                const codeInfo = ref({
+                    level: 1,
+                    parent_code: null,
+                    parent_name: null
+                });
+                const codeError = ref('');
+
+                // 所有科目大类
+                const allCategories = ['资产', '负债', '共同', '所有者权益', '成本', '损益', '净资产', '收入', '费用'];
+                
+                const categories = computed(() => {
+                    if (codeInfo.value.level > 1 && codeInfo.value.parent_code) {
+                        // 根据父级科目的大类过滤
+                        const parent = accounts.value.find(a => a.code === codeInfo.value.parent_code);
+                        return parent ? [parent.category] : allCategories;
+                    }
+                    return allCategories;
+                });
+
+                const levelText = computed(() => {
+                    const levels = ['', '一级科目', '二级科目', '三级科目'];
+                    return levels[codeInfo.value.level] || '';
+                });
+
+                const isFormValid = computed(() => {
+                    return form.value.code && 
+                           form.value.name && 
+                           form.value.category && 
+                           form.value.direction &&
+                           !codeError.value &&
+                           (codeInfo.value.level === 1 || codeInfo.value.parent_code);
+                });
+
+                // 构建树形数据
+                const treeData = computed(() => {
+                    if (accounts.value.length === 0) return [];
+                    
+                    // 按大类分组
+                    const categoryMap = {};
+                    accounts.value.forEach(acc => {
+                        if (!categoryMap[acc.category]) {
+                            categoryMap[acc.category] = [];
+                        }
+                        categoryMap[acc.category].push(acc);
+                    });
+
+                    // 构建树
+                    const result = [];
+                    // 会计类别固定顺序（涵盖企业、小企业、非营利组织准则）
+                    const categoryOrder = ['资产', '负债', '共同', '所有者权益', '净资产', '成本', '损益', '收入', '费用'];
+                    categoryOrder.forEach(cat => {
+                        if (!categoryMap[cat]) return;
+                        const catAccounts = categoryMap[cat];
+                        // 构建层级结构
+                        const rootAccounts = catAccounts.filter(a => a.level === 1);
+                        const buildTree = (parentCode) => {
+                            return catAccounts
+                                .filter(a => a.parent_code === parentCode)
+                                .map(a => ({
+                                    ...a,
+                                    children: buildTree(a.code)
+                                }));
+                        };
+                        
+                        result.push({
+                            isCategory: true,
+                            name: cat + '类',
+                            children: rootAccounts.map(acc => ({
+                                ...acc,
+                                children: buildTree(acc.code)
+                            }))
+                        });
+                    });
+                    
+                    return result;
+                });
+
+                // 搜索过滤树形数据
+                const filteredTreeData = computed(() => {
+                    if (!accountSearch.value) return treeData.value;
+                    
+                    const searchLower = accountSearch.value.toLowerCase();
+                    
+                    // 递归过滤树节点
+                    const filterTree = (nodes) => {
+                        return nodes
+                            .map(node => {
+                                // 检查当前节点是否匹配
+                                const codeMatch = node.code && node.code.toLowerCase().includes(searchLower);
+                                const nameMatch = node.name && node.name.toLowerCase().includes(searchLower);
+                                const isMatch = codeMatch || nameMatch;
+                                
+                                // 如果是类别节点，检查子节点
+                                if (node.isCategory) {
+                                    const filteredChildren = filterTree(node.children || []);
+                                    if (filteredChildren.length > 0) {
+                                        return { ...node, children: filteredChildren };
+                                    }
+                                    return null;
+                                }
+                                
+                                // 如果当前节点匹配，保留它及其所有子节点
+                                if (isMatch) {
+                                    return node;
+                                }
+                                
+                                // 检查子节点是否有匹配
+                                const filteredChildren = filterTree(node.children || []);
+                                if (filteredChildren.length > 0) {
+                                    return { ...node, children: filteredChildren };
+                                }
+                                
+                                return null;
+                            })
+                            .filter(node => node !== null);
+                    };
+                    
+                    return filterTree(treeData.value);
+                });
+
+                // 加载科目数据
+                const loadAccounts = async () => {
+                    loading.value = true;
+                    try {
+                        const response = await fetch('/api/accounts');
+                        accounts.value = await response.json();
+                    } catch (error) {
+                        console.error('加载科目失败:', error);
+                        alert('加载科目失败');
+                    } finally {
+                        loading.value = false;
+                    }
+                };
+
+                // 验证编码
+                const validateCode = async () => {
+                    if (!form.value.code) {
+                        codeError.value = '';
+                        codeInfo.value = { level: 1, parent_code: null, parent_name: null };
+                        return;
+                    }
+                    
+                    try {
+                        const response = await fetch(`/api/accounts/validate-code/${form.value.code}`);
+                        const data = await response.json();
+                        
+                        if (!data.valid) {
+                            codeError.value = data.error;
+                        } else {
+                            codeError.value = '';
+                            codeInfo.value = data;
+                            // 如果有父级，自动设置大类
+                            if (data.parent_code) {
+                                const parent = accounts.value.find(a => a.code === data.parent_code);
+                                if (parent) {
+                                    form.value.category = parent.category;
+                                }
+                            }
+                        }
+                    } catch (error) {
+                        console.error('验证编码失败:', error);
+                    }
+                };
+
+                // 打开创建弹窗
+                const openCreateModal = () => {
+                    editingAccount.value = null;
+                    form.value = { code: '', name: '', category: '', direction: '借' };
+                    codeInfo.value = { level: 1, parent_code: null, parent_name: null };
+                    codeError.value = '';
+                    showCreateModal.value = true;
+                };
+
+                // 关闭创建弹窗
+                const closeCreateModal = () => {
+                    showCreateModal.value = false;
+                    editingAccount.value = null;
+                };
+
+                // 编辑科目
+                const editAccount = (account) => {
+                    editingAccount.value = account;
+                    form.value = {
+                        code: account.code,
+                        name: account.name,
+                        category: account.category,
+                        direction: account.direction
+                    };
+                    codeInfo.value = {
+                        level: account.level,
+                        parent_code: account.parent_code,
+                        parent_name: null
+                    };
+                    // 获取父级名称
+                    if (account.parent_code) {
+                        const parent = accounts.value.find(a => a.code === account.parent_code);
+                        codeInfo.value.parent_name = parent ? parent.name : null;
+                    }
+                    showCreateModal.value = true;
+                };
+
+                // 提交表单
+                const submitForm = async () => {
+                    try {
+                        if (editingAccount.value) {
+                            // 更新
+                            const response = await fetch(`/api/accounts/${editingAccount.value.id}`, {
+                                method: 'PUT',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({
+                                    name: form.value.name,
+                                    category: form.value.category,
+                                    direction: form.value.direction
+                                })
+                            });
+                            if (!response.ok) {
+                                const error = await response.json();
+                                alert(error.detail || '更新失败');
+                                return;
+                            }
+                        } else {
+                            // 创建
+                            const response = await fetch('/api/accounts', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify(form.value)
+                            });
+                            if (!response.ok) {
+                                const error = await response.json();
+                                alert(error.detail || '创建失败');
+                                return;
+                            }
+                        }
+                        closeCreateModal();
+                        await loadAccounts();
+                    } catch (error) {
+                        console.error('提交失败:', error);
+                        alert('操作失败');
+                    }
+                };
+
+                // 删除科目
+                const deleteAccount = async (account) => {
+                    if (!confirm(`确定要删除科目 "${account.code} ${account.name}" 吗？`)) {
+                        return;
+                    }
+                    
+                    try {
+                        const response = await fetch(`/api/accounts/${account.id}`, {
+                            method: 'DELETE'
+                        });
+                        if (!response.ok) {
+                            const error = await response.json();
+                            alert(error.detail || '删除失败');
+                            return;
+                        }
+                        await loadAccounts();
+                    } catch (error) {
+                        console.error('删除失败:', error);
+                        alert('删除失败');
+                    }
+                };
+
+                // 打开导入弹窗
+                const openImportModal = () => {
+                    importStandard.value = 'enterprise';
+                    showImportModal.value = true;
+                };
+
+                // 关闭导入弹窗
+                const closeImportModal = () => {
+                    showImportModal.value = false;
+                };
+
+                // 确认导入
+                const confirmImport = async () => {
+                    try {
+                        const response = await fetch('/api/accounts/import', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ standard: importStandard.value })
+                        });
+                        if (!response.ok) {
+                            const error = await response.json();
+                            alert(error.detail || '导入失败');
+                            return;
+                        }
+                        const result = await response.json();
+                        alert(result.message);
+                        closeImportModal();
+                        await loadAccounts();
+                        // 导入后重新加载准则类型，确保报表名称正确显示
+                        await loadAccountingStandard();
+                    } catch (error) {
+                        console.error('导入失败:', error);
+                        alert('导入失败');
+                    }
+                };
+
+                onMounted(() => {
+                    loadAccounts();
+                    loadAccountingStandard();
+                });
+
+                // ==================== 凭证管理 ====================
+                const vouchers = ref([]);
+                const leafAccounts = ref([]);
+                const voucherFilter = ref({ status: '', search: '', date_from: '', date_to: '' });
+                
+                // 凭证模态框
+                const showVoucherModal = ref(false);
+                const editingVoucher = ref(null);
+                const voucherForm = ref({
+                    voucher_date: '',
+                    attachment_count: 0,
+                    creator: '',
+                    entries: [
+                        { summary: '', account_id: null, account_search: '', show_suggestions: false, debit_amount: 0, credit_amount: 0 },
+                        { summary: '', account_id: null, account_search: '', show_suggestions: false, debit_amount: 0, credit_amount: 0 }
+                    ]
+                });
+
+                // 查看凭证详情模态框
+                const showViewModal = ref(false);
+                const viewingVoucher = ref({ entries: [] });
+                
+                // 状态切换模态框
+                const showStatusModal = ref(false);
+                const statusModalTitle = ref('');
+                const statusModalLabel = ref('');
+                const statusModalAction = ref('');
+                const statusForm = ref({ voucher_id: null, person: '' });
+                
+                // 计算属性
+                const totalDebit = computed(() => 
+                    voucherForm.value.entries.reduce((sum, e) => sum + (parseFloat(e.debit_amount) || 0), 0)
+                );
+                const totalCredit = computed(() => 
+                    voucherForm.value.entries.reduce((sum, e) => sum + (parseFloat(e.credit_amount) || 0), 0)
+                );
+                const balanceDiff = computed(() => totalDebit.value - totalCredit.value);
+                
+                // 加载凭证列表
+                const loadVouchers = async () => {
+                    const params = new URLSearchParams();
+                    if (voucherFilter.value.status) {
+                        params.append('status', voucherFilter.value.status);
+                    }
+                    if (voucherFilter.value.search) {
+                        params.append('search', voucherFilter.value.search);
+                    }
+                    if (voucherFilter.value.date_from) {
+                        params.append('date_from', voucherFilter.value.date_from);
+                    }
+                    if (voucherFilter.value.date_to) {
+                        params.append('date_to', voucherFilter.value.date_to);
+                    }
+                    const response = await fetch(`/api/vouchers?${params}`);
+                    vouchers.value = await response.json();
+                };
+                
+                // 清除日期筛选
+                const clearDateFilter = () => {
+                    voucherFilter.value.date_from = '';
+                    voucherFilter.value.date_to = '';
+                    loadVouchers();
+                };
+                
+                // 加载末级科目
+                const loadLeafAccounts = async () => {
+                    const response = await fetch('/api/accounts/leaf');
+                    leafAccounts.value = await response.json();
+                };
+                
+                // 打开新建凭证模态框
+                const openVoucherCreateModal = async () => {
+                    editingVoucher.value = null;
+                    const today = new Date().toISOString().split('T')[0];
+                    voucherForm.value = {
+                        voucher_date: today,
+                        attachment_count: 0,
+                        creator: '',
+                        entries: [
+                            { summary: '', account_id: null, account_search: '', show_suggestions: false, debit_amount: 0, credit_amount: 0 },
+                            { summary: '', account_id: null, account_search: '', show_suggestions: false, debit_amount: 0, credit_amount: 0 }
+                        ]
+                    };
+                    // 强制重新加载末级科目列表（不使用缓存）
+                    await loadLeafAccounts();
+                    // 检查是否有可用的科目
+                    if (leafAccounts.value.length === 0) {
+                        alert('当前没有可用的会计科目，请先导入或创建科目后再编制凭证');
+                        return;
+                    }
+                    showVoucherModal.value = true;
+                };
+                
+                // 编辑凭证
+                const editVoucher = async (voucher) => {
+                    editingVoucher.value = voucher;
+                    voucherForm.value = {
+                        voucher_date: voucher.voucher_date,
+                        attachment_count: voucher.attachment_count,
+                        creator: voucher.creator,
+                        entries: voucher.entries.map(e => ({
+                            summary: e.summary || '',
+                            account_id: e.account_id,
+                            account_search: `${e.account_code || ''} ${e.account_name || ''}`,
+                            show_suggestions: false,
+                            debit_amount: e.debit_amount || 0,
+                            credit_amount: e.credit_amount || 0
+                        }))
+                    };
+                    await loadLeafAccounts();
+                    showVoucherModal.value = true;
+                };
+                
+                // 添加分录
+                const addEntry = () => {
+                    const lastEntry = voucherForm.value.entries[voucherForm.value.entries.length - 1];
+                    voucherForm.value.entries.push({
+                        summary: lastEntry.summary || '',
+                        account_id: null,
+                        account_search: '',
+                        show_suggestions: false,
+                        debit_amount: 0,
+                        credit_amount: 0
+                    });
+                };
+                
+                // 删除分录
+                const removeEntry = (idx) => {
+                    if (voucherForm.value.entries.length > 1) {
+                        voucherForm.value.entries.splice(idx, 1);
+                    }
+                };
+                
+                // ==================== 科目搜索功能 ====================
+                // 搜索科目
+                const searchAccount = (idx) => {
+                    voucherForm.value.entries[idx].show_suggestions = true;
+                };
+                
+                // 过滤匹配的科目
+                const filteredAccounts = (idx) => {
+                    const search = voucherForm.value.entries[idx].account_search || '';
+                    if (!search) return leafAccounts.value.slice(0, 20); // 默认显示前20个
+                    
+                    const searchLower = search.toLowerCase();
+                    return leafAccounts.value.filter(acc => 
+                        acc.code.toLowerCase().includes(searchLower) || 
+                        acc.name.toLowerCase().includes(searchLower)
+                    ).slice(0, 20); // 最多显示20个匹配结果
+                };
+                
+                // 显示科目提示
+                const showAccountSuggestions = (idx) => {
+                    voucherForm.value.entries[idx].show_suggestions = true;
+                };
+                
+                // 隐藏科目提示（延迟执行，避免点击事件无法触发）
+                const hideAccountSuggestions = (idx) => {
+                    setTimeout(() => {
+                        voucherForm.value.entries[idx].show_suggestions = false;
+                    }, 200);
+                };
+                
+                // 选择科目
+                const selectAccount = (idx, acc) => {
+                    voucherForm.value.entries[idx].account_id = acc.id;
+                    voucherForm.value.entries[idx].account_search = `${acc.code} ${acc.name}`;
+                    voucherForm.value.entries[idx].show_suggestions = false;
+                };
+                
+                // 获取科目信息
+                const getAccountInfo = (account_id) => {
+                    return leafAccounts.value.find(acc => acc.id === account_id);
+                };
+                
+                // 保存凭证
+                const saveVoucher = async () => {
+                    // 验证编制人
+                    if (!voucherForm.value.creator || voucherForm.value.creator.trim() === '') {
+                        alert('请填写编制人');
+                        return;
+                    }
+                    
+                    // 验证借贷平衡
+                    if (balanceDiff.value !== 0) {
+                        alert('借贷不平衡，请检查金额');
+                        return;
+                    }
+                    
+                    // 验证金额不能为0
+                    if (totalDebit.value === 0 && totalCredit.value === 0) {
+                        alert('金额不能全为0');
+                        return;
+                    }
+                    
+                    // 验证分录：检查是否有空白分录（没有科目）
+                    const emptyEntries = voucherForm.value.entries.filter(e => e.account_id === null);
+                    if (emptyEntries.length > 0) {
+                        alert(`存在 ${emptyEntries.length} 条空白分录，请删除空白分录后再保存`);
+                        return;
+                    }
+                    
+                    // 验证：至少有一条有效分录
+                    if (voucherForm.value.entries.length === 0) {
+                        alert('请至少添加一条分录');
+                        return;
+                    }
+                    
+                    try {
+                        let response;
+                        if (editingVoucher.value) {
+                            response = await fetch(`/api/vouchers/${editingVoucher.value.id}`, {
+                                method: 'PUT',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify(voucherForm.value)
+                            });
+                        } else {
+                            response = await fetch('/api/vouchers', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify(voucherForm.value)
+                            });
+                        }
+                        
+                        if (!response.ok) {
+                            const error = await response.json();
+                            alert(error.detail);
+                            return;
+                        }
+                        
+                        showVoucherModal.value = false;
+                        loadVouchers();
+                    } catch (error) {
+                        alert('保存失败');
+                    }
+                };
+                
+                // 删除凭证
+                const deleteVoucher = async (voucherId) => {
+                    if (!confirm('确定删除此凭证？')) return;
+                    
+                    try {
+                        const response = await fetch(`/api/vouchers/${voucherId}`, { method: 'DELETE' });
+                        if (!response.ok) {
+                            const error = await response.json();
+                            alert(error.detail);
+                            return;
+                        }
+                        loadVouchers();
+                    } catch (error) {
+                        alert('删除失败');
+                    }
+                };
+                
+                // 审核凭证
+                const auditVoucher = (voucher) => {
+                    statusModalTitle.value = '审核凭证';
+                    statusModalLabel.value = '审核人';
+                    statusModalAction.value = 'audit';
+                    statusForm.value = { voucher_id: voucher.id, person: '' };
+                    showStatusModal.value = true;
+                };
+                
+                // 反审核凭证
+                const unauditVoucher = async (voucher) => {
+                    if (!confirm('确定反审核此凭证？')) return;
+                    
+                    try {
+                        const response = await fetch(`/api/vouchers/${voucher.id}/unaudit`, { method: 'POST' });
+                        if (!response.ok) {
+                            const error = await response.json();
+                            alert(error.detail);
+                            return;
+                        }
+                        loadVouchers();
+                    } catch (error) {
+                        alert('反审核失败');
+                    }
+                };
+                
+                // 记账凭证
+                const postVoucher = (voucher) => {
+                    statusModalTitle.value = '记账凭证';
+                    statusModalLabel.value = '记账人';
+                    statusModalAction.value = 'post';
+                    statusForm.value = { voucher_id: voucher.id, person: '' };
+                    showStatusModal.value = true;
+                };
+                
+                // 确认状态切换
+                const confirmStatusChange = async () => {
+                    if (!statusForm.value.person) {
+                        alert('请填写' + statusModalLabel.value);
+                        return;
+                    }
+                    
+                    try {
+                        const response = await fetch(
+                            `/api/vouchers/${statusForm.value.voucher_id}/${statusModalAction.value}`,
+                            {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ person: statusForm.value.person })
+                            }
+                        );
+                        
+                        if (!response.ok) {
+                            const error = await response.json();
+                            alert(error.detail);
+                            return;
+                        }
+                        
+                        showStatusModal.value = false;
+                        loadVouchers();
+                    } catch (error) {
+                        alert('操作失败');
+                    }
+                };
+                
+                // 关闭凭证模态框
+                const closeVoucherModal = () => {
+                    showVoucherModal.value = false;
+                };
+
+                // ==================== 查看凭证详情 ====================
+                // 查看凭证
+                const viewVoucher = (voucher) => {
+                    viewingVoucher.value = voucher;
+                    showViewModal.value = true;
+                };
+
+                // 关闭查看模态框
+                const closeViewModal = () => {
+                    showViewModal.value = false;
+                };
+
+                // 从查看模态框跳转到编辑
+                const editFromView = () => {
+                    closeViewModal();
+                    editVoucher(viewingVoucher.value);
+                };
+
+                // 从查看模态框审核
+                const auditFromView = () => {
+                    closeViewModal();
+                    auditVoucher(viewingVoucher.value);
+                };
+
+                // 从查看模态框记账
+                const postFromView = () => {
+                    closeViewModal();
+                    postVoucher(viewingVoucher.value);
+                };
+
+                // 从查看模态框反审核
+                const unauditFromView = () => {
+                    closeViewModal();
+                    unauditVoucher(viewingVoucher.value);
+                };
+
+                // 监听模块切换，自动加载凭证
+                watch(currentModule, (newModule) => {
+                    if (newModule === 'vouchers') {
+                        loadVouchers();
+                    }
+                });
+
+                return {
+                    currentModule,
+                    accounts,
+                    loading,
+                    treeData,
+                    filteredTreeData,
+                    accountSearch,
+                    showCreateModal,
+                    showImportModal,
+                    editingAccount,
+                    importStandard,
+                    form,
+                    codeInfo,
+                    codeError,
+                    categories,
+                    levelText,
+                    isFormValid,
+                    loadAccounts,
+                    validateCode,
+                    openCreateModal,
+                    closeCreateModal,
+                    editAccount,
+                    submitForm,
+                    deleteAccount,
+                    openImportModal,
+                    closeImportModal,
+                    confirmImport,
+                    // 凭证相关
+                    vouchers,
+                    leafAccounts,
+                    voucherFilter,
+                    showVoucherModal,
+                    editingVoucher,
+                    voucherForm,
+                    showStatusModal,
+                    statusModalTitle,
+                    statusModalLabel,
+                    statusForm,
+                    totalDebit,
+                    totalCredit,
+                    balanceDiff,
+                    loadVouchers,
+                    clearDateFilter,
+                    loadLeafAccounts,
+                    openVoucherCreateModal,
+                    editVoucher,
+                    addEntry,
+                    removeEntry,
+                    saveVoucher,
+                    deleteVoucher,
+                    auditVoucher,
+                    unauditVoucher,
+                    postVoucher,
+                    confirmStatusChange,
+                    closeVoucherModal,
+                    // 查看凭证详情相关
+                    showViewModal,
+                    viewingVoucher,
+                    viewVoucher,
+                    closeViewModal,
+                    editFromView,
+                    auditFromView,
+                    postFromView,
+                    unauditFromView,
+                    // 科目搜索相关
+                    searchAccount,
+                    filteredAccounts,
+                    showAccountSuggestions,
+                    hideAccountSuggestions,
+                    selectAccount,
+                    getAccountInfo,
+                    // 报表相关
+                    currentReport,
+                    reportStartPeriod,
+                    reportEndPeriod,
+                    reportPeriod,
+                    reportYear,
+                    reportMonth,
+                    reportLoading,
+                    accountingStandard,
+                    updateReportPeriod,
+                    trialBalance,
+                    filteredTrialBalance,
+                    trialBalanceSearch,
+                    balanceSheet,
+                    balanceSheetRows,
+                    incomeStatement,
+                    ledger,
+                    formatAmount,
+                    loadCurrentReport,
+                    loadTrialBalance,
+                    toggleTrialBalanceRow,
+                    getChildrenByParent,
+                    loadBalanceSheet,
+                    loadIncomeStatement,
+                    loadLedger,
+                    viewVoucherFromLedger,
+                    navigateToDashboard
+                };
+            }
+        }).use(ElementPlus).mount('#app');
+    </script>
+</body>
+</html>

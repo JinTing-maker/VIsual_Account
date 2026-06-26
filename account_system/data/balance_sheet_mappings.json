@@ -1,0 +1,706 @@
+{
+  "report_type": "balance_sheet",
+  "items": [
+    {
+      "item_code": "A001",
+      "item_name": "流动资产：",
+      "parent_code": null,
+      "display_order": 1,
+      "row_type": "header",
+      "indent_level": 0,
+      "mappings": []
+    },
+    {
+      "item_code": "A002",
+      "item_name": "货币资金",
+      "parent_code": "A001",
+      "display_order": 2,
+      "row_type": "item",
+      "indent_level": 1,
+      "mappings": [
+        {"account_code": "1001", "operation": "ADD"},
+        {"account_code": "1002", "operation": "ADD"},
+        {"account_code": "1012", "operation": "ADD"}
+      ]
+    },
+    {
+      "item_code": "A003",
+      "item_name": "交易性金融资产",
+      "parent_code": "A001",
+      "display_order": 3,
+      "row_type": "item",
+      "indent_level": 1,
+      "mappings": [
+        {"account_code": "1101", "operation": "ADD"}
+      ]
+    },
+    {
+      "item_code": "A004",
+      "item_name": "衍生金融资产",
+      "parent_code": "A001",
+      "display_order": 4,
+      "row_type": "item",
+      "indent_level": 1,
+      "mappings": []
+    },
+    {
+      "item_code": "A005",
+      "item_name": "应收票据",
+      "parent_code": "A001",
+      "display_order": 5,
+      "row_type": "item",
+      "indent_level": 1,
+      "mappings": [
+        {"account_code": "1121", "operation": "ADD"}
+      ]
+    },
+    {
+      "item_code": "A006",
+      "item_name": "应收账款",
+      "parent_code": "A001",
+      "display_order": 6,
+      "row_type": "item",
+      "indent_level": 1,
+      "mappings": [
+        {"account_code": "1122", "operation": "ADD"},
+        {"account_code": "1231", "operation": "SUBTRACT"}
+      ]
+    },
+    {
+      "item_code": "A007",
+      "item_name": "应收款项融资",
+      "parent_code": "A001",
+      "display_order": 7,
+      "row_type": "item",
+      "indent_level": 1,
+      "mappings": []
+    },
+    {
+      "item_code": "A008",
+      "item_name": "预付款项",
+      "parent_code": "A001",
+      "display_order": 8,
+      "row_type": "item",
+      "indent_level": 1,
+      "mappings": [
+        {"account_code": "1123", "operation": "ADD"}
+      ]
+    },
+    {
+      "item_code": "A009",
+      "item_name": "其他应收款",
+      "parent_code": "A001",
+      "display_order": 9,
+      "row_type": "item",
+      "indent_level": 1,
+      "mappings": [
+        {"account_code": "1221", "operation": "ADD"},
+        {"account_code": "1231", "operation": "SUBTRACT"}
+      ]
+    },
+    {
+      "item_code": "A010",
+      "item_name": "存货",
+      "parent_code": "A001",
+      "display_order": 10,
+      "row_type": "item",
+      "indent_level": 1,
+      "mappings": [
+        {"account_code": "1401", "operation": "ADD"},
+        {"account_code": "1402", "operation": "ADD"},
+        {"account_code": "1403", "operation": "ADD"},
+        {"account_code": "1404", "operation": "ADD"},
+        {"account_code": "1405", "operation": "ADD"},
+        {"account_code": "1406", "operation": "ADD"},
+        {"account_code": "1407", "operation": "ADD"},
+        {"account_code": "1408", "operation": "ADD"},
+        {"account_code": "1411", "operation": "ADD"}
+      ]
+    },
+    {
+      "item_code": "A011",
+      "item_name": "合同资产",
+      "parent_code": "A001",
+      "display_order": 11,
+      "row_type": "item",
+      "indent_level": 1,
+      "mappings": []
+    },
+    {
+      "item_code": "A012",
+      "item_name": "持有待售资产",
+      "parent_code": "A001",
+      "display_order": 12,
+      "row_type": "item",
+      "indent_level": 1,
+      "mappings": []
+    },
+    {
+      "item_code": "A013",
+      "item_name": "一年内到期的非流动资产",
+      "parent_code": "A001",
+      "display_order": 13,
+      "row_type": "item",
+      "indent_level": 1,
+      "mappings": []
+    },
+    {
+      "item_code": "A014",
+      "item_name": "其他流动资产",
+      "parent_code": "A001",
+      "display_order": 14,
+      "row_type": "item",
+      "indent_level": 1,
+      "mappings": []
+    },
+    {
+      "item_code": "A015",
+      "item_name": "流动资产合计",
+      "parent_code": null,
+      "display_order": 15,
+      "row_type": "subtotal",
+      "indent_level": 0,
+      "mappings": []
+    },
+    {
+      "item_code": "A016",
+      "item_name": "非流动资产：",
+      "parent_code": null,
+      "display_order": 16,
+      "row_type": "header",
+      "indent_level": 0,
+      "mappings": []
+    },
+    {
+      "item_code": "A017",
+      "item_name": "债权投资",
+      "parent_code": "A016",
+      "display_order": 17,
+      "row_type": "item",
+      "indent_level": 1,
+      "mappings": []
+    },
+    {
+      "item_code": "A018",
+      "item_name": "其他债权投资",
+      "parent_code": "A016",
+      "display_order": 18,
+      "row_type": "item",
+      "indent_level": 1,
+      "mappings": []
+    },
+    {
+      "item_code": "A019",
+      "item_name": "长期应收款",
+      "parent_code": "A016",
+      "display_order": 19,
+      "row_type": "item",
+      "indent_level": 1,
+      "mappings": []
+    },
+    {
+      "item_code": "A020",
+      "item_name": "长期股权投资",
+      "parent_code": "A016",
+      "display_order": 20,
+      "row_type": "item",
+      "indent_level": 1,
+      "mappings": [
+        {"account_code": "1511", "operation": "ADD"}
+      ]
+    },
+    {
+      "item_code": "A021",
+      "item_name": "其他权益工具投资",
+      "parent_code": "A016",
+      "display_order": 21,
+      "row_type": "item",
+      "indent_level": 1,
+      "mappings": []
+    },
+    {
+      "item_code": "A022",
+      "item_name": "其他非流动金融资产",
+      "parent_code": "A016",
+      "display_order": 22,
+      "row_type": "item",
+      "indent_level": 1,
+      "mappings": []
+    },
+    {
+      "item_code": "A023",
+      "item_name": "投资性房地产",
+      "parent_code": "A016",
+      "display_order": 23,
+      "row_type": "item",
+      "indent_level": 1,
+      "mappings": []
+    },
+    {
+      "item_code": "A024",
+      "item_name": "固定资产",
+      "parent_code": "A016",
+      "display_order": 24,
+      "row_type": "item",
+      "indent_level": 1,
+      "mappings": [
+        {"account_code": "1601", "operation": "ADD"},
+        {"account_code": "1602", "operation": "SUBTRACT"}
+      ]
+    },
+    {
+      "item_code": "A025",
+      "item_name": "在建工程",
+      "parent_code": "A016",
+      "display_order": 25,
+      "row_type": "item",
+      "indent_level": 1,
+      "mappings": [
+        {"account_code": "1604", "operation": "ADD"}
+      ]
+    },
+    {
+      "item_code": "A026",
+      "item_name": "生产性生物资产",
+      "parent_code": "A016",
+      "display_order": 26,
+      "row_type": "item",
+      "indent_level": 1,
+      "mappings": []
+    },
+    {
+      "item_code": "A027",
+      "item_name": "油气资产",
+      "parent_code": "A016",
+      "display_order": 27,
+      "row_type": "item",
+      "indent_level": 1,
+      "mappings": []
+    },
+    {
+      "item_code": "A028",
+      "item_name": "使用权资产",
+      "parent_code": "A016",
+      "display_order": 28,
+      "row_type": "item",
+      "indent_level": 1,
+      "mappings": []
+    },
+    {
+      "item_code": "A029",
+      "item_name": "无形资产",
+      "parent_code": "A016",
+      "display_order": 29,
+      "row_type": "item",
+      "indent_level": 1,
+      "mappings": [
+        {"account_code": "1701", "operation": "ADD"},
+        {"account_code": "1702", "operation": "SUBTRACT"}
+      ]
+    },
+    {
+      "item_code": "A030",
+      "item_name": "开发支出",
+      "parent_code": "A016",
+      "display_order": 30,
+      "row_type": "item",
+      "indent_level": 1,
+      "mappings": []
+    },
+    {
+      "item_code": "A031",
+      "item_name": "商誉",
+      "parent_code": "A016",
+      "display_order": 31,
+      "row_type": "item",
+      "indent_level": 1,
+      "mappings": []
+    },
+    {
+      "item_code": "A032",
+      "item_name": "长期待摊费用",
+      "parent_code": "A016",
+      "display_order": 32,
+      "row_type": "item",
+      "indent_level": 1,
+      "mappings": [
+        {"account_code": "1801", "operation": "ADD"}
+      ]
+    },
+    {
+      "item_code": "A033",
+      "item_name": "递延所得税资产",
+      "parent_code": "A016",
+      "display_order": 33,
+      "row_type": "item",
+      "indent_level": 1,
+      "mappings": []
+    },
+    {
+      "item_code": "A034",
+      "item_name": "其他非流动资产",
+      "parent_code": "A016",
+      "display_order": 34,
+      "row_type": "item",
+      "indent_level": 1,
+      "mappings": []
+    },
+    {
+      "item_code": "A035",
+      "item_name": "非流动资产合计",
+      "parent_code": null,
+      "display_order": 35,
+      "row_type": "subtotal",
+      "indent_level": 0,
+      "mappings": []
+    },
+    {
+      "item_code": "A_TOTAL",
+      "item_name": "资产总计",
+      "parent_code": null,
+      "display_order": 36,
+      "row_type": "total",
+      "indent_level": 0,
+      "mappings": []
+    },
+    {
+      "item_code": "L001",
+      "item_name": "流动负债：",
+      "parent_code": null,
+      "display_order": 37,
+      "row_type": "header",
+      "indent_level": 0,
+      "mappings": []
+    },
+    {
+      "item_code": "L002",
+      "item_name": "短期借款",
+      "parent_code": "L001",
+      "display_order": 38,
+      "row_type": "item",
+      "indent_level": 1,
+      "mappings": [
+        {"account_code": "2001", "operation": "ADD"}
+      ]
+    },
+    {
+      "item_code": "L003",
+      "item_name": "交易性金融负债",
+      "parent_code": "L001",
+      "display_order": 39,
+      "row_type": "item",
+      "indent_level": 1,
+      "mappings": []
+    },
+    {
+      "item_code": "L004",
+      "item_name": "衍生金融负债",
+      "parent_code": "L001",
+      "display_order": 40,
+      "row_type": "item",
+      "indent_level": 1,
+      "mappings": []
+    },
+    {
+      "item_code": "L005",
+      "item_name": "应付票据",
+      "parent_code": "L001",
+      "display_order": 41,
+      "row_type": "item",
+      "indent_level": 1,
+      "mappings": [
+        {"account_code": "2201", "operation": "ADD"}
+      ]
+    },
+    {
+      "item_code": "L006",
+      "item_name": "应付账款",
+      "parent_code": "L001",
+      "display_order": 42,
+      "row_type": "item",
+      "indent_level": 1,
+      "mappings": [
+        {"account_code": "2202", "operation": "ADD"}
+      ]
+    },
+    {
+      "item_code": "L007",
+      "item_name": "预收款项",
+      "parent_code": "L001",
+      "display_order": 43,
+      "row_type": "item",
+      "indent_level": 1,
+      "mappings": []
+    },
+    {
+      "item_code": "L008",
+      "item_name": "合同负债",
+      "parent_code": "L001",
+      "display_order": 44,
+      "row_type": "item",
+      "indent_level": 1,
+      "mappings": []
+    },
+    {
+      "item_code": "L009",
+      "item_name": "应付职工薪酬",
+      "parent_code": "L001",
+      "display_order": 45,
+      "row_type": "item",
+      "indent_level": 1,
+      "mappings": [
+        {"account_code": "2211", "operation": "ADD"}
+      ]
+    },
+    {
+      "item_code": "L010",
+      "item_name": "应交税费",
+      "parent_code": "L001",
+      "display_order": 46,
+      "row_type": "item",
+      "indent_level": 1,
+      "mappings": [
+        {"account_code": "2221", "operation": "ADD"}
+      ]
+    },
+    {
+      "item_code": "L011",
+      "item_name": "其他应付款",
+      "parent_code": "L001",
+      "display_order": 47,
+      "row_type": "item",
+      "indent_level": 1,
+      "mappings": [
+        {"account_code": "2241", "operation": "ADD"}
+      ]
+    },
+    {
+      "item_code": "L012",
+      "item_name": "持有待售负债",
+      "parent_code": "L001",
+      "display_order": 48,
+      "row_type": "item",
+      "indent_level": 1,
+      "mappings": []
+    },
+    {
+      "item_code": "L013",
+      "item_name": "一年内到期的非流动负债",
+      "parent_code": "L001",
+      "display_order": 49,
+      "row_type": "item",
+      "indent_level": 1,
+      "mappings": []
+    },
+    {
+      "item_code": "L014",
+      "item_name": "其他流动负债",
+      "parent_code": "L001",
+      "display_order": 50,
+      "row_type": "item",
+      "indent_level": 1,
+      "mappings": []
+    },
+    {
+      "item_code": "L015",
+      "item_name": "流动负债合计",
+      "parent_code": null,
+      "display_order": 51,
+      "row_type": "subtotal",
+      "indent_level": 0,
+      "mappings": []
+    },
+    {
+      "item_code": "L016",
+      "item_name": "非流动负债：",
+      "parent_code": null,
+      "display_order": 52,
+      "row_type": "header",
+      "indent_level": 0,
+      "mappings": []
+    },
+    {
+      "item_code": "L017",
+      "item_name": "长期借款",
+      "parent_code": "L016",
+      "display_order": 53,
+      "row_type": "item",
+      "indent_level": 1,
+      "mappings": [
+        {"account_code": "2501", "operation": "ADD"}
+      ]
+    },
+    {
+      "item_code": "L018",
+      "item_name": "应付债券",
+      "parent_code": "L016",
+      "display_order": 54,
+      "row_type": "item",
+      "indent_level": 1,
+      "mappings": [
+        {"account_code": "2502", "operation": "ADD"}
+      ]
+    },
+    {
+      "item_code": "L019",
+      "item_name": "租赁负债",
+      "parent_code": "L016",
+      "display_order": 55,
+      "row_type": "item",
+      "indent_level": 1,
+      "mappings": []
+    },
+    {
+      "item_code": "L020",
+      "item_name": "长期应付款",
+      "parent_code": "L016",
+      "display_order": 56,
+      "row_type": "item",
+      "indent_level": 1,
+      "mappings": []
+    },
+    {
+      "item_code": "L021",
+      "item_name": "预计负债",
+      "parent_code": "L016",
+      "display_order": 57,
+      "row_type": "item",
+      "indent_level": 1,
+      "mappings": []
+    },
+    {
+      "item_code": "L022",
+      "item_name": "递延收益",
+      "parent_code": "L016",
+      "display_order": 58,
+      "row_type": "item",
+      "indent_level": 1,
+      "mappings": []
+    },
+    {
+      "item_code": "L023",
+      "item_name": "递延所得税负债",
+      "parent_code": "L016",
+      "display_order": 59,
+      "row_type": "item",
+      "indent_level": 1,
+      "mappings": []
+    },
+    {
+      "item_code": "L024",
+      "item_name": "其他非流动负债",
+      "parent_code": "L016",
+      "display_order": 60,
+      "row_type": "item",
+      "indent_level": 1,
+      "mappings": []
+    },
+    {
+      "item_code": "L025",
+      "item_name": "非流动负债合计",
+      "parent_code": null,
+      "display_order": 61,
+      "row_type": "subtotal",
+      "indent_level": 0,
+      "mappings": []
+    },
+    {
+      "item_code": "L_TOTAL",
+      "item_name": "负债合计",
+      "parent_code": null,
+      "display_order": 62,
+      "row_type": "subtotal",
+      "indent_level": 0,
+      "mappings": []
+    },
+    {
+      "item_code": "E001",
+      "item_name": "所有者权益（或股东权益）：",
+      "parent_code": null,
+      "display_order": 63,
+      "row_type": "header",
+      "indent_level": 0,
+      "mappings": []
+    },
+    {
+      "item_code": "E002",
+      "item_name": "实收资本（或股本）",
+      "parent_code": "E001",
+      "display_order": 64,
+      "row_type": "item",
+      "indent_level": 1,
+      "mappings": [
+        {"account_code": "4001", "operation": "ADD"}
+      ]
+    },
+    {
+      "item_code": "E003",
+      "item_name": "资本公积",
+      "parent_code": "E001",
+      "display_order": 65,
+      "row_type": "item",
+      "indent_level": 1,
+      "mappings": [
+        {"account_code": "4002", "operation": "ADD"}
+      ]
+    },
+    {
+      "item_code": "E004",
+      "item_name": "其他综合收益",
+      "parent_code": "E001",
+      "display_order": 66,
+      "row_type": "item",
+      "indent_level": 1,
+      "mappings": []
+    },
+    {
+      "item_code": "E005",
+      "item_name": "专项储备",
+      "parent_code": "E001",
+      "display_order": 67,
+      "row_type": "item",
+      "indent_level": 1,
+      "mappings": []
+    },
+    {
+      "item_code": "E006",
+      "item_name": "盈余公积",
+      "parent_code": "E001",
+      "display_order": 68,
+      "row_type": "item",
+      "indent_level": 1,
+      "mappings": [
+        {"account_code": "4101", "operation": "ADD"}
+      ]
+    },
+    {
+      "item_code": "E007",
+      "item_name": "未分配利润",
+      "parent_code": "E001",
+      "display_order": 69,
+      "row_type": "item",
+      "indent_level": 1,
+      "mappings": [
+        {"account_code": "4104", "operation": "ADD"}
+      ]
+    },
+    {
+      "item_code": "E_TOTAL",
+      "item_name": "所有者权益（或股东权益）合计",
+      "parent_code": null,
+      "display_order": 70,
+      "row_type": "subtotal",
+      "indent_level": 0,
+      "mappings": []
+    },
+    {
+      "item_code": "LE_TOTAL",
+      "item_name": "负债和所有者权益（或股东权益）总计",
+      "parent_code": null,
+      "display_order": 71,
+      "row_type": "total",
+      "indent_level": 0,
+      "mappings": []
+    }
+  ]
+}

@@ -1,0 +1,137 @@
+{
+  "standard": "nonprofit",
+  "categories": ["资产", "负债", "净资产", "收入", "费用"],
+  "accounts": [
+    {"code": "1001", "name": "现金", "category": "资产", "level": 1, "parent_code": null, "direction": "借"},
+    {"code": "100101", "name": "人民币现金", "category": "资产", "level": 2, "parent_code": "1001", "direction": "借"},
+    {"code": "100102", "name": "外币现金", "category": "资产", "level": 2, "parent_code": "1001", "direction": "借"},
+    
+    {"code": "1002", "name": "银行存款", "category": "资产", "level": 1, "parent_code": null, "direction": "借"},
+    {"code": "100201", "name": "基本户存款", "category": "资产", "level": 2, "parent_code": "1002", "direction": "借"},
+    {"code": "100202", "name": "一般户存款", "category": "资产", "level": 2, "parent_code": "1002", "direction": "借"},
+    
+    {"code": "1009", "name": "其他货币资金", "category": "资产", "level": 1, "parent_code": null, "direction": "借"},
+    {"code": "100901", "name": "银行汇票存款", "category": "资产", "level": 2, "parent_code": "1009", "direction": "借"},
+    {"code": "100902", "name": "银行本票存款", "category": "资产", "level": 2, "parent_code": "1009", "direction": "借"},
+    
+    {"code": "1101", "name": "短期投资", "category": "资产", "level": 1, "parent_code": null, "direction": "借"},
+    {"code": "110101", "name": "股票投资", "category": "资产", "level": 2, "parent_code": "1101", "direction": "借"},
+    {"code": "110102", "name": "债券投资", "category": "资产", "level": 2, "parent_code": "1101", "direction": "借"},
+    
+    {"code": "1111", "name": "应收票据", "category": "资产", "level": 1, "parent_code": null, "direction": "借"},
+    {"code": "111101", "name": "银行承兑汇票", "category": "资产", "level": 2, "parent_code": "1111", "direction": "借"},
+    {"code": "111102", "name": "商业承兑汇票", "category": "资产", "level": 2, "parent_code": "1111", "direction": "借"},
+    
+    {"code": "1121", "name": "应收账款", "category": "资产", "level": 1, "parent_code": null, "direction": "借"},
+    {"code": "112101", "name": "应收商品款", "category": "资产", "level": 2, "parent_code": "1121", "direction": "借"},
+    {"code": "112102", "name": "应收劳务款", "category": "资产", "level": 2, "parent_code": "1121", "direction": "借"},
+    
+    {"code": "1131", "name": "其他应收款", "category": "资产", "level": 1, "parent_code": null, "direction": "借"},
+    {"code": "113101", "name": "应收备用金", "category": "资产", "level": 2, "parent_code": "1131", "direction": "借"},
+    {"code": "113102", "name": "应收赔款", "category": "资产", "level": 2, "parent_code": "1131", "direction": "借"},
+    
+    {"code": "1141", "name": "坏账准备", "category": "资产", "level": 1, "parent_code": null, "direction": "贷"},
+    
+    {"code": "1201", "name": "存货", "category": "资产", "level": 1, "parent_code": null, "direction": "借"},
+    {"code": "120101", "name": "材料", "category": "资产", "level": 2, "parent_code": "1201", "direction": "借"},
+    {"code": "120102", "name": "商品", "category": "资产", "level": 2, "parent_code": "1201", "direction": "借"},
+    
+    {"code": "1301", "name": "长期投资", "category": "资产", "level": 1, "parent_code": null, "direction": "借"},
+    {"code": "130101", "name": "长期股权投资", "category": "资产", "level": 2, "parent_code": "1301", "direction": "借"},
+    {"code": "130102", "name": "长期债权投资", "category": "资产", "level": 2, "parent_code": "1301", "direction": "借"},
+    
+    {"code": "1401", "name": "固定资产", "category": "资产", "level": 1, "parent_code": null, "direction": "借"},
+    {"code": "140101", "name": "房屋及建筑物", "category": "资产", "level": 2, "parent_code": "1401", "direction": "借"},
+    {"code": "140102", "name": "机器设备", "category": "资产", "level": 2, "parent_code": "1401", "direction": "借"},
+    {"code": "140103", "name": "运输设备", "category": "资产", "level": 2, "parent_code": "1401", "direction": "借"},
+    {"code": "140104", "name": "电子设备", "category": "资产", "level": 2, "parent_code": "1401", "direction": "借"},
+    
+    {"code": "1402", "name": "累计折旧", "category": "资产", "level": 1, "parent_code": null, "direction": "贷"},
+    
+    {"code": "1501", "name": "无形资产", "category": "资产", "level": 1, "parent_code": null, "direction": "借"},
+    {"code": "150101", "name": "专利权", "category": "资产", "level": 2, "parent_code": "1501", "direction": "借"},
+    {"code": "150102", "name": "商标权", "category": "资产", "level": 2, "parent_code": "1501", "direction": "借"},
+    
+    {"code": "1502", "name": "累计摊销", "category": "资产", "level": 1, "parent_code": null, "direction": "贷"},
+    
+    {"code": "1601", "name": "长期待摊费用", "category": "资产", "level": 1, "parent_code": null, "direction": "借"},
+    {"code": "160101", "name": "开办费", "category": "资产", "level": 2, "parent_code": "1601", "direction": "借"},
+    
+    {"code": "2101", "name": "短期借款", "category": "负债", "level": 1, "parent_code": null, "direction": "贷"},
+    {"code": "210101", "name": "银行借款", "category": "负债", "level": 2, "parent_code": "2101", "direction": "贷"},
+    
+    {"code": "2201", "name": "应付票据", "category": "负债", "level": 1, "parent_code": null, "direction": "贷"},
+    {"code": "220101", "name": "银行承兑汇票", "category": "负债", "level": 2, "parent_code": "2201", "direction": "贷"},
+    {"code": "220102", "name": "商业承兑汇票", "category": "负债", "level": 2, "parent_code": "2201", "direction": "贷"},
+    
+    {"code": "2202", "name": "应付账款", "category": "负债", "level": 1, "parent_code": null, "direction": "贷"},
+    {"code": "220201", "name": "应付商品款", "category": "负债", "level": 2, "parent_code": "2202", "direction": "贷"},
+    {"code": "220202", "name": "应付劳务款", "category": "负债", "level": 2, "parent_code": "2202", "direction": "贷"},
+    
+    {"code": "2203", "name": "预收账款", "category": "负债", "level": 1, "parent_code": null, "direction": "贷"},
+    {"code": "220301", "name": "预收商品款", "category": "负债", "level": 2, "parent_code": "2203", "direction": "贷"},
+    
+    {"code": "2204", "name": "应付工资", "category": "负债", "level": 1, "parent_code": null, "direction": "贷"},
+    {"code": "220401", "name": "职工工资", "category": "负债", "level": 2, "parent_code": "2204", "direction": "贷"},
+    
+    {"code": "2206", "name": "应交税金", "category": "负债", "level": 1, "parent_code": null, "direction": "贷"},
+    {"code": "220601", "name": "应交增值税", "category": "负债", "level": 2, "parent_code": "2206", "direction": "贷"},
+    {"code": "220602", "name": "应交企业所得税", "category": "负债", "level": 2, "parent_code": "2206", "direction": "贷"},
+    
+    {"code": "2209", "name": "其他应付款", "category": "负债", "level": 1, "parent_code": null, "direction": "贷"},
+    {"code": "220901", "name": "应付租金", "category": "负债", "level": 2, "parent_code": "2209", "direction": "贷"},
+    
+    {"code": "2301", "name": "长期借款", "category": "负债", "level": 1, "parent_code": null, "direction": "贷"},
+    {"code": "230101", "name": "银行借款", "category": "负债", "level": 2, "parent_code": "2301", "direction": "贷"},
+    
+    {"code": "2401", "name": "长期应付款", "category": "负债", "level": 1, "parent_code": null, "direction": "贷"},
+    
+    {"code": "3101", "name": "非限定性净资产", "category": "净资产", "level": 1, "parent_code": null, "direction": "贷"},
+    {"code": "310101", "name": "一般基金", "category": "净资产", "level": 2, "parent_code": "3101", "direction": "贷"},
+    
+    {"code": "3201", "name": "限定性净资产", "category": "净资产", "level": 1, "parent_code": null, "direction": "贷"},
+    {"code": "320101", "name": "专项基金", "category": "净资产", "level": 2, "parent_code": "3201", "direction": "贷"},
+    
+    {"code": "3301", "name": "净资产调整", "category": "净资产", "level": 1, "parent_code": null, "direction": "贷"},
+    
+    {"code": "4101", "name": "捐赠收入", "category": "收入", "level": 1, "parent_code": null, "direction": "贷"},
+    {"code": "410101", "name": "现金捐赠", "category": "收入", "level": 2, "parent_code": "4101", "direction": "贷"},
+    {"code": "410102", "name": "物资捐赠", "category": "收入", "level": 2, "parent_code": "4101", "direction": "贷"},
+    
+    {"code": "4201", "name": "会费收入", "category": "收入", "level": 1, "parent_code": null, "direction": "贷"},
+    {"code": "420101", "name": "个人会费", "category": "收入", "level": 2, "parent_code": "4201", "direction": "贷"},
+    {"code": "420102", "name": "单位会费", "category": "收入", "level": 2, "parent_code": "4201", "direction": "贷"},
+    
+    {"code": "4301", "name": "提供服务收入", "category": "收入", "level": 1, "parent_code": null, "direction": "贷"},
+    {"code": "430101", "name": "培训收入", "category": "收入", "level": 2, "parent_code": "4301", "direction": "贷"},
+    {"code": "430102", "name": "咨询收入", "category": "收入", "level": 2, "parent_code": "4301", "direction": "贷"},
+    
+    {"code": "4401", "name": "政府补助收入", "category": "收入", "level": 1, "parent_code": null, "direction": "贷"},
+    {"code": "440101", "name": "财政拨款", "category": "收入", "level": 2, "parent_code": "4401", "direction": "贷"},
+    
+    {"code": "4501", "name": "商品销售收入", "category": "收入", "level": 1, "parent_code": null, "direction": "贷"},
+    {"code": "450101", "name": "商品销售", "category": "收入", "level": 2, "parent_code": "4501", "direction": "贷"},
+    
+    {"code": "4601", "name": "投资收益", "category": "收入", "level": 1, "parent_code": null, "direction": "贷"},
+    {"code": "460101", "name": "股票投资收益", "category": "收入", "level": 2, "parent_code": "4601", "direction": "贷"},
+    {"code": "460102", "name": "债券投资收益", "category": "收入", "level": 2, "parent_code": "4601", "direction": "贷"},
+    
+    {"code": "4701", "name": "其他收入", "category": "收入", "level": 1, "parent_code": null, "direction": "贷"},
+    {"code": "470101", "name": "利息收入", "category": "收入", "level": 2, "parent_code": "4701", "direction": "贷"},
+    
+    {"code": "5101", "name": "业务活动成本", "category": "费用", "level": 1, "parent_code": null, "direction": "借"},
+    {"code": "510101", "name": "项目成本", "category": "费用", "level": 2, "parent_code": "5101", "direction": "借"},
+    {"code": "510102", "name": "活动成本", "category": "费用", "level": 2, "parent_code": "5101", "direction": "借"},
+    
+    {"code": "5201", "name": "管理费用", "category": "费用", "level": 1, "parent_code": null, "direction": "借"},
+    {"code": "520101", "name": "人员费用", "category": "费用", "level": 2, "parent_code": "5201", "direction": "借"},
+    {"code": "520102", "name": "办公费", "category": "费用", "level": 2, "parent_code": "5201", "direction": "借"},
+    {"code": "520103", "name": "差旅费", "category": "费用", "level": 2, "parent_code": "5201", "direction": "借"},
+    
+    {"code": "5301", "name": "筹资费用", "category": "费用", "level": 1, "parent_code": null, "direction": "借"},
+    {"code": "530101", "name": "利息支出", "category": "费用", "level": 2, "parent_code": "5301", "direction": "借"},
+    
+    {"code": "5401", "name": "其他费用", "category": "费用", "level": 1, "parent_code": null, "direction": "借"},
+    {"code": "540101", "name": "固定资产处置损失", "category": "费用", "level": 2, "parent_code": "5401", "direction": "借"}
+  ]
+}

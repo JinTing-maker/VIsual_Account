@@ -1,0 +1,145 @@
+{
+  "report_type": "income_statement",
+  "standard": "small_enterprise",
+  "items": [
+    {
+      "item_code": "I001",
+      "item_name": "一、营业收入",
+      "parent_code": null,
+      "display_order": 1,
+      "row_type": "header",
+      "indent_level": 0,
+      "mappings": [
+        {"account_code": "5001", "operation": "ADD"},
+        {"account_code": "5051", "operation": "ADD"}
+      ]
+    },
+    {
+      "item_code": "I002",
+      "item_name": "减：营业成本",
+      "parent_code": "I001",
+      "display_order": 2,
+      "row_type": "item",
+      "indent_level": 1,
+      "mappings": [
+        {"account_code": "5401", "operation": "ADD"},
+        {"account_code": "5402", "operation": "ADD"}
+      ]
+    },
+    {
+      "item_code": "I003",
+      "item_name": "税金及附加",
+      "parent_code": "I001",
+      "display_order": 3,
+      "row_type": "item",
+      "indent_level": 1,
+      "mappings": [
+        {"account_code": "5403", "operation": "ADD"}
+      ]
+    },
+    {
+      "item_code": "I004",
+      "item_name": "销售费用",
+      "parent_code": "I001",
+      "display_order": 4,
+      "row_type": "item",
+      "indent_level": 1,
+      "mappings": [
+        {"account_code": "5601", "operation": "ADD"}
+      ]
+    },
+    {
+      "item_code": "I005",
+      "item_name": "管理费用",
+      "parent_code": "I001",
+      "display_order": 5,
+      "row_type": "item",
+      "indent_level": 1,
+      "mappings": [
+        {"account_code": "5602", "operation": "ADD"}
+      ]
+    },
+    {
+      "item_code": "I006",
+      "item_name": "财务费用",
+      "parent_code": "I001",
+      "display_order": 6,
+      "row_type": "item",
+      "indent_level": 1,
+      "mappings": [
+        {"account_code": "5603", "operation": "ADD"}
+      ]
+    },
+    {
+      "item_code": "I007",
+      "item_name": "加：投资收益（损失以\"-\"号填列）",
+      "parent_code": "I001",
+      "display_order": 7,
+      "row_type": "item",
+      "indent_level": 1,
+      "mappings": [
+        {"account_code": "5111", "operation": "ADD"}
+      ]
+    },
+    {
+      "item_code": "I008",
+      "item_name": "二、营业利润（亏损以\"-\"号填列）",
+      "parent_code": null,
+      "display_order": 8,
+      "row_type": "subtotal",
+      "indent_level": 0,
+      "mappings": []
+    },
+    {
+      "item_code": "I009",
+      "item_name": "加：营业外收入",
+      "parent_code": null,
+      "display_order": 9,
+      "row_type": "header",
+      "indent_level": 0,
+      "mappings": [
+        {"account_code": "5301", "operation": "ADD"}
+      ]
+    },
+    {
+      "item_code": "I010",
+      "item_name": "减：营业外支出",
+      "parent_code": "I009",
+      "display_order": 10,
+      "row_type": "item",
+      "indent_level": 1,
+      "mappings": [
+        {"account_code": "5711", "operation": "ADD"}
+      ]
+    },
+    {
+      "item_code": "I011",
+      "item_name": "三、利润总额（亏损总额以\"-\"号填列）",
+      "parent_code": null,
+      "display_order": 11,
+      "row_type": "subtotal",
+      "indent_level": 0,
+      "mappings": []
+    },
+    {
+      "item_code": "I012",
+      "item_name": "减：所得税费用",
+      "parent_code": null,
+      "display_order": 12,
+      "row_type": "header",
+      "indent_level": 0,
+      "mappings": [
+        {"account_code": "5801", "operation": "ADD"}
+      ]
+    },
+    {
+      "item_code": "I013",
+      "item_name": "四、净利润（净亏损以\"-\"号填列）",
+      "parent_code": null,
+      "display_order": 13,
+      "row_type": "total",
+      "indent_level": 0,
+      "mappings": []
+    }
+  ]
+}
