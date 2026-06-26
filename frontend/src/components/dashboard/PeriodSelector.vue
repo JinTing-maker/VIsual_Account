@@ -42,7 +42,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 
 defineProps<{
   loading?: boolean
@@ -58,6 +58,20 @@ const currentMonth = `${currentDate.getFullYear()}-${String(currentDate.getMonth
 
 const startPeriod = ref<string>(currentMonth)
 const endPeriod = ref<string>(currentMonth)
+
+// 当开始期间变更后晚于结束期间时，自动将结束期间同步为开始期间
+watch(startPeriod, (newVal) => {
+  if (newVal && endPeriod.value && newVal > endPeriod.value) {
+    endPeriod.value = newVal
+  }
+})
+
+// 当结束期间变更后早于开始期间时，自动将开始期间同步为结束期间
+watch(endPeriod, (newVal) => {
+  if (newVal && startPeriod.value && newVal < startPeriod.value) {
+    startPeriod.value = newVal
+  }
+})
 
 const handleQuery = () => {
   if (startPeriod.value && endPeriod.value) {

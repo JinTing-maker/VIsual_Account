@@ -1,4 +1,5 @@
 import type { DashboardData } from '@/types/dashboard'
+import type { DashboardDataV2, AccountDetail } from '@/types/reports'
 
 /**
  * 生成符合会计恒等式的 Mock Dashboard 数据
@@ -205,5 +206,93 @@ export function generateMockDashboardData(period: string): DashboardData {
         level: 2
       }
     ]
+  }
+}
+
+/**
+ * 生成增强版 Mock Dashboard 数据（V2），包含二级科目层级
+ * 资产总计 = 负债总计 + 所有者权益总计
+ */
+export function generateMockDashboardDataV2(period: string): DashboardDataV2 {
+  const accountDetails: Record<string, AccountDetail> = {
+    '1001': { code: '1001', name: '库存现金', amount: 50000 },
+    '1002': {
+      code: '1002',
+      name: '银行存款',
+      amount: 450000,
+      children: [
+        { code: '100201', name: '工商银行', amount: 300000 },
+        { code: '100202', name: '建设银行', amount: 150000 }
+      ]
+    },
+    '1012': { code: '1012', name: '其他货币资金', amount: 50000 },
+    '1122': {
+      code: '1122',
+      name: '应收账款',
+      amount: 200000,
+      children: [
+        { code: '112201', name: '客户A', amount: 120000 },
+        { code: '112202', name: '客户B', amount: 80000 }
+      ]
+    },
+    '1401': {
+      code: '1401',
+      name: '存货',
+      amount: 250000,
+      children: [
+        { code: '140101', name: '原材料', amount: 150000 },
+        { code: '140102', name: '库存商品', amount: 100000 }
+      ]
+    },
+    '1601': {
+      code: '1601',
+      name: '固定资产',
+      amount: 950000,
+      children: [
+        { code: '160101', name: '房屋建筑物', amount: 700000 },
+        { code: '160102', name: '机器设备', amount: 250000 }
+      ]
+    },
+    '2001': { code: '2001', name: '短期借款', amount: 220000 },
+    '2202': {
+      code: '2202',
+      name: '应付账款',
+      amount: 180000,
+      children: [
+        { code: '220201', name: '供应商A', amount: 100000 },
+        { code: '220202', name: '供应商B', amount: 80000 }
+      ]
+    },
+    '4001': { code: '4001', name: '实收资本', amount: 1000000 },
+    '4104': { code: '4104', name: '未分配利润', amount: 140000 }
+  }
+
+  const totalAssets = 2000000
+  const totalLiabilities = 800000
+  const totalEquity = 1200000
+
+  return {
+    period,
+    assetStructure: [
+      { category: '流动资产', amount: 1000000, percentage: 50.0 },
+      { category: '非流动资产', amount: 1000000, percentage: 50.0 }
+    ],
+    liabilityEquityStructure: [
+      { category: '流动负债', amount: 500000, percentage: 25.0 },
+      { category: '非流动负债', amount: 300000, percentage: 15.0 },
+      { category: '所有者权益', amount: 1200000, percentage: 60.0 }
+    ],
+    trendData: [
+      { period: '2026-01', openingBalance: 1850000, closingBalance: 1870000 },
+      { period: '2026-02', openingBalance: 1870000, closingBalance: 1900000 },
+      { period: '2026-03', openingBalance: 1900000, closingBalance: 1920000 },
+      { period: '2026-04', openingBalance: 1920000, closingBalance: 1950000 },
+      { period: '2026-05', openingBalance: 1950000, closingBalance: 1980000 },
+      { period: '2026-06', openingBalance: 1980000, closingBalance: totalAssets }
+    ],
+    accountDetails,
+    totalAssets,
+    totalLiabilities,
+    totalEquity
   }
 }

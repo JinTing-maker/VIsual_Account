@@ -297,3 +297,14 @@ class DashboardData(BaseModel):
     trendData: List[TrendDataItem]
     assetItems: List[DashboardBalanceSheetItem]
     liabilityEquityItems: List[DashboardBalanceSheetItem]
+    accountDetails: dict = {}  # 二级科目明细（用于Treemap钻取）
+
+
+class ThresholdConfig(BaseModel):
+    """预警阈值配置"""
+    currentRatioWarning: float
+    currentRatioDanger: float
+    debtAssetRatioWarning: float
+    debtAssetRatioDanger: float
+    roeWarning: float
+    roeDanger: float

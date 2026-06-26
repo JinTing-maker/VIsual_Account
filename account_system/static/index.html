@@ -97,7 +97,7 @@
                             style="width: 130px;"
                             @change="updateReportPeriod"
                         ></el-date-picker>
-                        
+
                         <label class="text-sm text-gray-600">结束期间:</label>
                         <el-date-picker
                             v-model="reportEndPeriod"
@@ -232,16 +232,16 @@
                         <span class="text-sm font-medium text-gray-700">日期筛选:</span>
                         <div class="flex items-center space-x-2">
                             <label class="text-sm text-gray-600">起始日期</label>
-                            <input type="date" 
-                                   v-model="voucherFilter.date_from" 
-                                   @change="loadVouchers"
+                            <input type="date"
+                                   v-model="voucherFilter.date_from"
+                                   @change="handleVoucherDateChange"
                                    class="border rounded px-3 py-1.5 text-sm">
                         </div>
                         <div class="flex items-center space-x-2">
                             <label class="text-sm text-gray-600">结束日期</label>
-                            <input type="date" 
-                                   v-model="voucherFilter.date_to" 
-                                   @change="loadVouchers"
+                            <input type="date"
+                                   v-model="voucherFilter.date_to"
+                                   @change="handleVoucherDateChange"
                                    class="border rounded px-3 py-1.5 text-sm">
                         </div>
                         <button @click="clearDateFilter"
@@ -1249,7 +1249,21 @@
                     return reportPeriod.value ? reportPeriod.value.split('-')[1] : '';
                 });
                 
-                // 更新期间
+                // 当开始期间变更后晚于结束期间时，自动同步
+                watch(reportStartPeriod, (newVal) => {
+                    if (newVal && reportEndPeriod.value && newVal > reportEndPeriod.value) {
+                        reportEndPeriod.value = newVal;
+                    }
+                });
+
+                // 当结束期间变更后早于开始期间时，自动同步
+                watch(reportEndPeriod, (newVal) => {
+                    if (newVal && reportStartPeriod.value && newVal < reportStartPeriod.value) {
+                        reportStartPeriod.value = newVal;
+                    }
+                });
+
+                // 更新期间（watch 已自动保证结束期间 ≥ 起始期间）
                 const updateReportPeriod = () => {
                     // 使用结束期间作为报表查询期间
                     reportPeriod.value = reportEndPeriod.value;
@@ -1915,6 +1929,27 @@
                     vouchers.value = await response.json();
                 };
                 
+                // 凭证日期筛选变更（watch 已自动保证结束日期 ≥ 起始日期）
+                const handleVoucherDateChange = () => {
+                    loadVouchers();
+                };
+
+                // 当起始日期变更后晚于结束日期时，自动将结束日期同步
+                watch(() => voucherFilter.value.date_from, (newVal) => {
+                    const to = voucherFilter.value.date_to;
+                    if (newVal && to && to < newVal) {
+                        voucherFilter.value.date_to = newVal;
+                    }
+                });
+
+                // 当结束日期变更后早于起始日期时，自动将起始日期同步
+                watch(() => voucherFilter.value.date_to, (newVal) => {
+                    const from = voucherFilter.value.date_from;
+                    if (newVal && from && newVal < from) {
+                        voucherFilter.value.date_from = newVal;
+                    }
+                });
+
                 // 清除日期筛选
                 const clearDateFilter = () => {
                     voucherFilter.value.date_from = '';
@@ -2268,6 +2303,7 @@
                     balanceDiff,
                     loadVouchers,
                     clearDateFilter,
+                    handleVoucherDateChange,
                     loadLeafAccounts,
                     openVoucherCreateModal,
                     editVoucher,

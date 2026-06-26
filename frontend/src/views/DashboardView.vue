@@ -15,48 +15,95 @@
         @query="handleQuery"
       />
 
-      <!-- 加载状态 -->
-      <div v-if="loading" class="flex justify-center py-12">
-        <LoadingSpinner text="正在加载数据..." />
-      </div>
-
-      <!-- 错误提示 -->
-      <div v-else-if="error" class="bg-red-50 border border-red-200 rounded-lg p-6">
-        <p class="text-red-700">{{ error }}</p>
-      </div>
-
       <!-- Dashboard 内容 -->
-      <FinancialDashboard
-        v-else-if="dashboardData"
-        :dashboard-data="dashboardData"
-        :balance-verified="balanceVerified"
+      <AdvancedDashboard
+        :dashboard-data="dashboardDataV2"
+        :kpi-data="kpiData"
+        :thresholds="thresholds"
+        :loading="loading"
+        :error="dashboardStore.error"
+        @retry="retryLastQuery"
       />
-
-      <!-- 空状态 -->
-      <div v-else class="text-center py-12 text-gray-500">
-        请选择期间并点击查询按钮以查看财务数据
-      </div>
     </main>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { ref, computed } from 'vue'
 import { useDashboardStore } from '@/stores/dashboard'
+import { useThresholdsStore } from '@/stores/thresholds'
+import { calculateAllKPIs } from '@/composables/useKPICalculator'
+import { generateMockDashboardDataV2 } from '@/services/mockDataService'
+import type { DashboardDataV2, KPIData } from '@/types/reports'
+import type { ThresholdConfig } from '@/types/thresholds'
 import PeriodSelector from '@/components/dashboard/PeriodSelector.vue'
-import FinancialDashboard from '@/components/dashboard/FinancialDashboard.vue'
-import LoadingSpinner from '@/components/common/LoadingSpinner.vue'
+import AdvancedDashboard from '@/components/reports/AdvancedDashboard.vue'
 
 const dashboardStore = useDashboardStore()
+const thresholdsStore = useThresholdsStore()
 
-// 从 Store 获取状态
+// 记录最后一次查询参数，用于重试
+const lastStartPeriod = ref<string>('')
+const lastEndPeriod = ref<string>('')
+
 const loading = computed(() => dashboardStore.loading)
-const error = computed(() => dashboardStore.error)
-const dashboardData = computed(() => dashboardStore.dashboardData)
-const balanceVerified = computed(() => dashboardStore.balanceVerified)
+
+// 转换 store 数据为 DashboardDataV2 格式
+const dashboardDataV2 = computed<DashboardDataV2>(() => {
+  const data = dashboardStore.dashboardData
+  if (!data) {
+    return generateMockDashboardDataV2(lastEndPeriod.value || '2026-06')
+  }
+  return {
+    period: data.period,
+    assetStructure: data.assetStructure,
+    liabilityEquityStructure: data.liabilityEquityStructure,
+    trendData: data.trendData.map(t => ({
+      period: t.category,
+      openingBalance: t.openingAmount,
+      closingBalance: t.closingAmount,
+    })),
+    accountDetails: (data as any).accountDetails || {},
+    totalAssets: data.assetStructure.reduce((sum, item) => sum + item.amount, 0),
+    totalLiabilities: data.liabilityEquityStructure
+      .filter(item => item.category.includes('负债'))
+      .reduce((sum, item) => sum + item.amount, 0),
+    totalEquity: data.liabilityEquityStructure
+      .filter(item => !item.category.includes('负债'))
+      .reduce((sum, item) => sum + item.amount, 0),
+  }
+})
+
+// KPI 数据
+const kpiData = computed<KPIData>(() => {
+  const d = dashboardDataV2.value
+  const currentAssets = d.assetStructure.find(s => s.category.includes('流动'))?.amount ?? 0
+  const currentLiabilities = d.liabilityEquityStructure.find(s => s.category.includes('流动负债'))?.amount ?? 0
+  return calculateAllKPIs(
+    d.totalAssets,
+    d.totalLiabilities,
+    d.totalEquity,
+    currentAssets,
+    currentLiabilities,
+    0,
+    d.totalEquity * 0.9,
+  )
+})
+
+// 阈值配置
+const thresholds = computed<ThresholdConfig>(() => thresholdsStore.thresholds)
 
 // 处理查询
 const handleQuery = async (startPeriod: string, endPeriod: string) => {
+  lastStartPeriod.value = startPeriod
+  lastEndPeriod.value = endPeriod
   await dashboardStore.loadDashboardData(startPeriod, endPeriod)
+}
+
+// 重试上次查询
+const retryLastQuery = () => {
+  if (lastStartPeriod.value && lastEndPeriod.value) {
+    handleQuery(lastStartPeriod.value, lastEndPeriod.value)
+  }
 }
 </script>

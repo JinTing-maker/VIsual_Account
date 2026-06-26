@@ -10,6 +10,12 @@ const routes = [
     name: 'Dashboard',
     component: () => import('@/views/DashboardView.vue'),
     meta: { title: '可视化分析看板' }
+  },
+  {
+    path: '/reports',
+    name: 'Reports',
+    component: () => import('@/views/ReportsView.vue'),
+    meta: { title: '会计报表' }
   }
 ]
 

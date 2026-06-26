@@ -16,8 +16,8 @@ from schemas import (
     VoucherCreate, VoucherUpdate, VoucherResponse, VoucherEntryResponse,
     StatusChangeRequest, NextNumberResponse,
     TrialBalanceResponse, BalanceSheetResponse, IncomeStatementResponse, LedgerResponse,
-    DashboardData, AssetStructureItem, LiabilityEquityStructureItem, 
-    TrendDataItem, DashboardBalanceSheetItem
+    DashboardData, AssetStructureItem, LiabilityEquityStructureItem,
+    TrendDataItem, DashboardBalanceSheetItem, ThresholdConfig
 )
 
 app = FastAPI(title="会计核算系统", version="1.0.0")
@@ -232,9 +232,12 @@ def get_next_voucher_number(date: str = Query(..., description="日期 YYYY-MM-D
 
 
 @app.get("/api/vouchers", response_model=List[VoucherResponse])
-def get_vouchers(status: Optional[str] = None, date_from: Optional[str] = None, 
+def get_vouchers(status: Optional[str] = None, date_from: Optional[str] = None,
                  date_to: Optional[str] = None, search: Optional[str] = None):
     """获取凭证列表，支持按摘要和凭证号搜索"""
+    # 校验：结束日期不能小于起始日期
+    if date_from and date_to and date_to < date_from:
+        raise HTTPException(status_code=400, detail="结束日期不能小于起始日期")
     vouchers = VoucherRepository.get_all(status, date_from, date_to, search)
     # 为每个凭证加载分录
     result = []
@@ -496,6 +499,9 @@ def get_dashboard(
     end_period: str = Query(default="2026-06", description="结束期间 YYYY-MM")
 ):
     """获取可视化分析看板数据"""
+    # 校验：结束期间不能小于起始期间
+    if end_period < start_period:
+        raise HTTPException(status_code=400, detail="结束期间不能小于起始期间")
     from reports import BalanceSheetGenerator
     
     try:
@@ -663,13 +669,60 @@ def get_dashboard(
                     level=item['indent_level']
                 ))
         
+        # 获取二级科目明细（用于Treemap钻取）
+        from reports import AccountBalanceEngine
+        engine = AccountBalanceEngine()
+        account_details = {}
+        try:
+            trial_balance = engine.calculate_period_balance(end_period)
+            for account in trial_balance.get('accounts', []):
+                code = account.get('account_code', '')
+                name = account.get('account_name', '')
+                # Determine amount based on direction and balance
+                direction = account.get('direction', '借')
+                if direction == '借':
+                    amount = account.get('closing_debit', 0)
+                else:
+                    amount = account.get('closing_credit', 0)
+
+                children_list = []
+                # Get children if the account has them
+                if account.get('has_children'):
+                    try:
+                        children_data = engine.get_children_balance(account.get('account_code'), end_period)
+                        for child in children_data:
+                            child_direction = child.get('direction', '借')
+                            if child_direction == '借':
+                                child_amount = child.get('closing_debit', 0)
+                            else:
+                                child_amount = child.get('closing_credit', 0)
+                            children_list.append({
+                                'code': child.get('account_code', ''),
+                                'name': child.get('account_name', ''),
+                                'amount': child_amount,
+                                'children': []
+                            })
+                    except:
+                        pass
+
+                account_details[code] = {
+                    'code': code,
+                    'name': name,
+                    'amount': amount,
+                    'children': children_list
+                }
+        except Exception as e:
+            # If trial balance fails, account_details stays empty
+            pass
+
         return DashboardData(
             period=end_period,
             assetStructure=asset_structure,
             liabilityEquityStructure=liability_equity_structure,
             trendData=trend_data,
             assetItems=asset_items,
-            liabilityEquityItems=liability_equity_items
+            liabilityEquityItems=liability_equity_items,
+            accountDetails=account_details
         )
         
     except Exception as e:
@@ -686,6 +739,43 @@ DASHBOARD_DIR = STATIC_DIR / "dashboard"
 def dashboard():
     """返回可视化分析看板页面"""
     return FileResponse(DASHBOARD_DIR / "index.html")
+
+
+# ==================== 预警阈值配置 API ====================
+
+@app.get("/api/config/thresholds")
+def get_thresholds():
+    """获取预警阈值配置"""
+    import json, os
+    config_path = os.path.join(os.path.dirname(__file__), 'data', 'thresholds.json')
+    default_config = {
+        "currentRatioWarning": 1.5,
+        "currentRatioDanger": 1.0,
+        "debtAssetRatioWarning": 70,
+        "debtAssetRatioDanger": 85,
+        "roeWarning": 5,
+        "roeDanger": 0
+    }
+    try:
+        if os.path.exists(config_path):
+            with open(config_path, 'r', encoding='utf-8') as f:
+                saved = json.load(f)
+                # Merge with defaults to handle missing keys
+                return {**default_config, **saved}
+    except Exception:
+        pass
+    return default_config
+
+
+@app.post("/api/config/thresholds")
+def save_thresholds(config: ThresholdConfig):
+    """保存预警阈值配置"""
+    import json, os
+    config_path = os.path.join(os.path.dirname(__file__), 'data', 'thresholds.json')
+    os.makedirs(os.path.dirname(config_path), exist_ok=True)
+    with open(config_path, 'w', encoding='utf-8') as f:
+        json.dump(config.dict(), f, ensure_ascii=False, indent=2)
+    return {"message": "保存成功", "config": config.dict()}
 
 
 # 挂载静态文件目录
