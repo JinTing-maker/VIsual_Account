@@ -1,0 +1,14 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* 自定义 Tailwind 组件样式 */
+@layer components {
+  .dashboard-card {
+    @apply bg-white rounded-lg shadow-lg p-6;
+  }
+  
+  .table-header {
+    @apply sticky top-0 bg-blue-600 text-white z-10;
+  }
+}
