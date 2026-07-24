@@ -15,10 +15,10 @@ export default defineConfig({
     emptyOutDir: true
   },
   server: {
-    port: 8010,
+    port: 5173,
     proxy: {
       '/api': {
-        target: 'http://localhost:8000',
+        target: 'http://localhost:8011',
         changeOrigin: true
       }
     }

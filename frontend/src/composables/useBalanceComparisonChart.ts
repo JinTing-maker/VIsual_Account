@@ -23,7 +23,7 @@ export function generateBalanceComparisonOption(data: ComparisonData): EChartsOp
     graphic: [
       {
         type: 'text',
-        left: '22.5%',
+        left: '29%',
         top: 8,
         style: {
           text: '资  产',
@@ -35,7 +35,7 @@ export function generateBalanceComparisonOption(data: ComparisonData): EChartsOp
       },
       {
         type: 'text',
-        left: '77.5%',
+        left: '71%',
         top: 8,
         style: {
           text: '负债与所有者权益',
@@ -46,10 +46,10 @@ export function generateBalanceComparisonOption(data: ComparisonData): EChartsOp
         }
       }
     ],
-    // 左侧: 资产 (5%-42%)，中间留白 (42%-58%)，右侧: 负债权益 (58%-95%)
+    // 左侧留 12% 给 Y 轴标签，右侧留 12% 给 Y 轴标签，中间 4% 分隔
     grid: [
-      { left: '3%', width: '36%', top: 45, bottom: 20 },
-      { left: '61%', width: '36%', top: 45, bottom: 20 }
+      { left: '12%', width: '34%', top: 45, bottom: 20 },
+      { left: '54%', width: '34%', top: 45, bottom: 20 }
     ],
     xAxis: [
       {
@@ -89,8 +89,6 @@ export function generateBalanceComparisonOption(data: ComparisonData): EChartsOp
           fontSize: 12,
           color: '#374151',
           margin: 8,
-          width: 80,
-          overflow: 'truncate',
         },
         offset: 0,
       },
@@ -106,8 +104,6 @@ export function generateBalanceComparisonOption(data: ComparisonData): EChartsOp
           fontSize: 12,
           color: '#374151',
           margin: 8,
-          width: 80,
-          overflow: 'truncate',
         },
         offset: 0,
       }

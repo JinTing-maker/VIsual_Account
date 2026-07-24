@@ -29,11 +29,10 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useDashboardStore } from '@/stores/dashboard'
 import { useThresholdsStore } from '@/stores/thresholds'
 import { calculateAllKPIs } from '@/composables/useKPICalculator'
-import { generateMockDashboardDataV2 } from '@/services/mockDataService'
 import type { DashboardDataV2, KPIData } from '@/types/reports'
 import type { ThresholdConfig } from '@/types/thresholds'
 import PeriodSelector from '@/components/dashboard/PeriodSelector.vue'
@@ -43,16 +42,28 @@ const dashboardStore = useDashboardStore()
 const thresholdsStore = useThresholdsStore()
 
 // 记录最后一次查询参数，用于重试
-const lastStartPeriod = ref<string>('')
-const lastEndPeriod = ref<string>('')
+const currentDate = new Date()
+const currentMonth = `${currentDate.getFullYear()}-${String(currentDate.getMonth() + 1).padStart(2, '0')}`
+
+const lastStartPeriod = ref<string>(currentMonth)
+const lastEndPeriod = ref<string>(currentMonth)
 
 const loading = computed(() => dashboardStore.loading)
 
-// 转换 store 数据为 DashboardDataV2 格式
+// 转换 store 数据为 DashboardDataV2 格式（仅在有真实数据时转换，不 fallback 到 mock）
 const dashboardDataV2 = computed<DashboardDataV2>(() => {
   const data = dashboardStore.dashboardData
   if (!data) {
-    return generateMockDashboardDataV2(lastEndPeriod.value || '2026-06')
+    return {
+      period: '',
+      assetStructure: [],
+      liabilityEquityStructure: [],
+      trendData: [],
+      accountDetails: {},
+      totalAssets: 0,
+      totalLiabilities: 0,
+      totalEquity: 0,
+    }
   }
   return {
     period: data.period,
@@ -106,4 +117,9 @@ const retryLastQuery = () => {
     handleQuery(lastStartPeriod.value, lastEndPeriod.value)
   }
 }
+
+// 页面加载时自动查询当前月份数据
+onMounted(() => {
+  handleQuery(currentMonth, currentMonth)
+})
 </script>

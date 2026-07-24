@@ -396,7 +396,14 @@ const loadBalanceSheet = async (): Promise<void> => {
     const data = await apiClient.get('/reports/balance-sheet', {
       params: { period: props.endPeriod }
     })
-    bsData.value = data as unknown as BalanceSheetResponse
+    // 后端返回 liabilities 和 equity 两个独立数组，前端合并为 liabilitiesEquity
+    const raw = data as any
+    bsData.value = {
+      assets: raw.assets ?? [],
+      liabilitiesEquity: [...(raw.liabilities ?? []), ...(raw.equity ?? [])],
+      totalAssets: raw.total_assets,
+      totalLiabilitiesEquity: (raw.total_liabilities ?? 0) + (raw.total_equity ?? 0),
+    }
   } catch (err: any) {
     const msg = err?.response?.data?.detail || err?.message || '未知错误'
     error.value = `资产负债表加载失败：${msg}`

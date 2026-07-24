@@ -92,11 +92,10 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import { useDashboardStore } from '@/stores/dashboard'
 import { useThresholdsStore } from '@/stores/thresholds'
 import { calculateAllKPIs } from '@/composables/useKPICalculator'
-import { generateMockDashboardDataV2 } from '@/services/mockDataService'
 import type { DashboardDataV2, KPIData } from '@/types/reports'
 import type { ThresholdConfig } from '@/types/thresholds'
 import TableDetailView from '@/components/reports/TableDetailView.vue'
@@ -122,12 +121,20 @@ const showThresholdDialog = ref(false)
 // 加载状态
 const loading = computed(() => dashboardStore.loading)
 
-// 转换 store 数据为 DashboardDataV2 格式（用于 AdvancedDashboard）
+// 转换 store 数据为 DashboardDataV2 格式（用于 AdvancedDashboard，不 fallback 到 mock）
 const dashboardDataV2 = computed<DashboardDataV2>(() => {
   const data = dashboardStore.dashboardData
   if (!data) {
-    // 返回 mock 数据作为默认值
-    return generateMockDashboardDataV2(endPeriod.value)
+    return {
+      period: '',
+      assetStructure: [],
+      liabilityEquityStructure: [],
+      trendData: [],
+      accountDetails: {},
+      totalAssets: 0,
+      totalLiabilities: 0,
+      totalEquity: 0,
+    }
   }
   return {
     period: data.period,
@@ -188,6 +195,11 @@ const handleQuery = async () => {
     await dashboardStore.loadDashboardData(startPeriod.value, endPeriod.value)
   }
 }
+
+// 页面加载时自动查询当前月份数据
+onMounted(() => {
+  handleQuery()
+})
 
 // 阈值保存成功回调
 const handleThresholdSaved = () => {

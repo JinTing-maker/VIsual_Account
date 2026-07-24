@@ -45,7 +45,7 @@ cd account_system
 python3 -m venv venv
 source venv/bin/activate  # Windows: venv\Scripts\activate
 pip install -r ../requirements.txt
-python3 -m uvicorn app:app --host 0.0.0.0 --port 8000 --reload
+python3 -m uvicorn app:app --host 0.0.0.0 --port 8010 --reload
 ```
 
 启动后访问: http://localhost:8010

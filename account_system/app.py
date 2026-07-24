@@ -525,18 +525,20 @@ def get_dashboard(
         
         # 从资产负债表资产部分提取流动和非流动资产
         for item in balance_sheet['assets']:
-            if '流动' in item['item_name']:
-                if item['row_type'] == 'subtotal':
+            if item['row_type'] == 'subtotal':
+                if '流动' in item['item_name'] and '非流动' not in item['item_name']:
                     current_assets_amount = item['amount']
                     current_assets_opening = item['opening_amount']
-            elif '非流动' in item['item_name'] or '固定' in item['item_name'] or '无形' in item['item_name']:
-                # 暂时简化处理:从总计减去流动资产
-                pass
+                elif '非流动' in item['item_name']:
+                    non_current_assets_amount = item['amount']
+                    non_current_assets_opening = item['opening_amount']
         
-        # 计算非流动资产(总资产 - 流动资产)
+        # 如果未从 subtotal 提取到非流动资产，则用总资产减流动资产
         total_assets = balance_sheet['total_assets']
-        non_current_assets_amount = total_assets - current_assets_amount
-        non_current_assets_opening = balance_sheet['total_assets_opening'] - current_assets_opening
+        if non_current_assets_amount == 0:
+            non_current_assets_amount = total_assets - current_assets_amount
+        if non_current_assets_opening == 0:
+            non_current_assets_opening = balance_sheet['total_assets_opening'] - current_assets_opening
         
         # 提取负债权益结构数据
         current_liabilities_amount = 0
@@ -547,12 +549,13 @@ def get_dashboard(
         owners_equity_opening = 0
         
         for item in balance_sheet['liabilities']:
-            if '流动' in item['item_name'] and item['row_type'] == 'subtotal':
-                current_liabilities_amount = item['amount']
-                current_liabilities_opening = item['opening_amount']
-            elif '非流动' in item['item_name'] and item['row_type'] == 'subtotal':
-                non_current_liabilities_amount = item['amount']
-                non_current_liabilities_opening = item['opening_amount']
+            if item['row_type'] == 'subtotal':
+                if '非流动' in item['item_name']:
+                    non_current_liabilities_amount = item['amount']
+                    non_current_liabilities_opening = item['opening_amount']
+                elif '流动' in item['item_name']:
+                    current_liabilities_amount = item['amount']
+                    current_liabilities_opening = item['opening_amount']
         
         # 根据准则类型匹配权益项(支持"所有者权益"和"净资产"两种情况)
         for item in balance_sheet['equity']:

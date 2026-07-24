@@ -17,28 +17,39 @@ class BalanceSheetGenerator:
     def __init__(self):
         self.config = ReportMappingConfig()
         self.engine = AccountBalanceEngine()
+
+        # 根据会计准则确定损益类科目类别和结转目标科目
+        standard = self.config._get_standard()
+        if standard == 'nonprofit':
+            self._profit_loss_categories = ('收入', '费用')
+            self._rollover_account_code = '3101'  # 非限定性净资产
+        else:
+            self._profit_loss_categories = ('损益',)
+            self._rollover_account_code = '4104'  # 未分配利润/利润分配
     
     def _get_account_balances(self, period: str) -> Dict[str, float]:
         """
-        获取所有科目的期末余额
-        
+        获取所有科目的期末余额（年初至本期期末的累计发生额）
+
         Args:
             period: 期间，格式 'YYYY-MM'
-        
+
         Returns:
             科目余额字典，key 为科目代码，value 为余额（借方科目为正，贷方科目为负）
         """
-        period_start = f"{period}-01"
-        year, month = int(period[:4]), int(period[5:7])
+        year = int(period[:4])
+        month = int(period[5:7])
+        # 从年初开始累计，而不是仅当月
+        year_start = f"{year}-01-01"
         if month == 12:
             period_end = f"{year + 1}-01-01"
         else:
             period_end = f"{year}-{month + 1:02d}-01"
-        
+
         with get_db() as conn:
             cursor = conn.cursor()
             cursor.execute("""
-                SELECT 
+                SELECT
                     a.code,
                     a.direction,
                     a.category,
@@ -51,7 +62,7 @@ class BalanceSheetGenerator:
                   AND v.voucher_date >= ?
                   AND v.voucher_date < ?
                 GROUP BY a.code
-            """, (period_start, period_end))
+            """, (year_start, period_end))
             
             balances = {}
             profit_loss_balance = 0  # 损益类科目余额合计
@@ -67,9 +78,9 @@ class BalanceSheetGenerator:
                 else:
                     balance = total_credit - total_debit
                 
-                # 损益类科目：收入类（贷方）余额为正，费用类（借方）余额为负
+                # 损益类/收入费用类科目：收入类（贷方）余额增加利润，费用类（借方）余额减少利润
                 # 净利润 = 收入 - 费用
-                if category == '损益':
+                if category in self._profit_loss_categories:
                     # 贷方科目（收入类）：余额为正表示收入
                     # 借方科目（费用类）：余额为正表示费用（需要减去）
                     if direction == '贷':
@@ -78,33 +89,33 @@ class BalanceSheetGenerator:
                         profit_loss_balance -= balance  # 费用减少利润
                 else:
                     balances[code] = balance
-            
-            # 将损益类科目余额结转到未分配利润（科目代码 4104）
-            # 净利润增加未分配利润（贷方科目，正数表示增加）
+
+            # 将损益类/收入费用类科目余额结转到留存科目
+            # 企业准则 → 4104（未分配利润）；非盈利组织 → 3101（非限定性净资产）
             if profit_loss_balance != 0:
-                balances['4104'] = balances.get('4104', 0) + profit_loss_balance
-            
+                balances[self._rollover_account_code] = balances.get(self._rollover_account_code, 0) + profit_loss_balance
+
             return balances
-    
+
     def _get_opening_balances(self, period: str) -> Dict[str, float]:
         """
         获取所有科目的年初余额
-        
+
         Args:
             period: 期间，格式 'YYYY-MM'
-        
+
         Returns:
             科目余额字典，key 为科目代码，value 为余额
         """
         year = int(period[:4])
         year_start = f"{year}-01-01"
         period_start = f"{period}-01"
-        
+
         with get_db() as conn:
             cursor = conn.cursor()
             # 获取年初到本期之前的所有发生额
             cursor.execute("""
-                SELECT 
+                SELECT
                     a.code,
                     a.direction,
                     a.category,
@@ -118,34 +129,34 @@ class BalanceSheetGenerator:
                   AND v.voucher_date < ?
                 GROUP BY a.code
             """, (year_start, period_start))
-            
+
             balances = {}
-            profit_loss_balance = 0  # 损益类科目余额合计
-            
+            profit_loss_balance = 0  # 损益类/收入费用类科目余额合计
+
             for row in cursor.fetchall():
                 code, direction, category, total_debit, total_credit = row
                 total_debit = total_debit or 0
                 total_credit = total_credit or 0
-                
+
                 # 根据科目方向计算余额（数据库中存储的是中文'借'/'贷'）
                 if direction == '借':
                     balance = total_debit - total_credit
                 else:
                     balance = total_credit - total_debit
-                
-                # 损益类科目处理
-                if category == '损益':
+
+                # 损益类/收入费用类科目处理
+                if category in self._profit_loss_categories:
                     if direction == '贷':
                         profit_loss_balance += balance
                     else:
                         profit_loss_balance -= balance
                 else:
                     balances[code] = balance
-            
-            # 将损益类科目余额结转到未分配利润
+
+            # 将损益类/收入费用类科目余额结转到留存科目
             if profit_loss_balance != 0:
-                balances['4104'] = balances.get('4104', 0) + profit_loss_balance
-            
+                balances[self._rollover_account_code] = balances.get(self._rollover_account_code, 0) + profit_loss_balance
+
             return balances
     
     def _calculate_item_amount(
@@ -333,13 +344,16 @@ class BalanceSheetGenerator:
         # 计算权益小计和总计
         equity = self._calculate_equity_subtotals(equity)
         
-        # 获取总计值
+        # 获取总计值（根据准则适配权益合计行的 item_code）
+        standard = self.config._get_standard()
+        equity_total_code = 'N_TOTAL' if standard == 'nonprofit' else 'E_TOTAL'
+
         total_assets = next((item['amount'] for item in assets if item['item_code'] == 'A_TOTAL'), 0)
         total_assets_opening = next((item['opening_amount'] for item in assets if item['item_code'] == 'A_TOTAL'), 0)
         total_liabilities = next((item['amount'] for item in liabilities if item['item_code'] == 'L_TOTAL'), 0)
         total_liabilities_opening = next((item['opening_amount'] for item in liabilities if item['item_code'] == 'L_TOTAL'), 0)
-        total_equity = next((item['amount'] for item in equity if item['item_code'] == 'E_TOTAL'), 0)
-        total_equity_opening = next((item['opening_amount'] for item in equity if item['item_code'] == 'E_TOTAL'), 0)
+        total_equity = next((item['amount'] for item in equity if item['item_code'] == equity_total_code), 0)
+        total_equity_opening = next((item['opening_amount'] for item in equity if item['item_code'] == equity_total_code), 0)
         
         # 恒等校验
         liab_equity = total_liabilities + total_equity
@@ -367,89 +381,119 @@ class BalanceSheetGenerator:
     def _calculate_asset_subtotals(self, items: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         """
         计算资产小计和总计
-        
+
         Args:
             items: 资产项目列表
-        
+
         Returns:
             包含小计和总计的资产项目列表
         """
-        # 计算流动资产合计（A002-A014）
-        current_assets_items = [item for item in items if item['item_code'] in ['A002', 'A003', 'A004', 'A005', 'A006', 'A007', 'A008', 'A009', 'A010', 'A011', 'A012', 'A013', 'A014']]
+        standard = self.config._get_standard()
+
+        if standard == 'nonprofit':
+            current_item_codes = ['A002', 'A003', 'A004', 'A005', 'A006', 'A007', 'A008']
+            current_subtotal_code = 'A009'
+            noncurrent_item_codes = ['A011', 'A012', 'A013', 'A014', 'A015']
+            noncurrent_subtotal_code = 'A016'
+        else:
+            current_item_codes = ['A002', 'A003', 'A004', 'A005', 'A006', 'A007', 'A008',
+                                  'A009', 'A010', 'A011', 'A012', 'A013', 'A014']
+            current_subtotal_code = 'A015'
+            noncurrent_item_codes = ['A017', 'A018', 'A019', 'A020', 'A021', 'A022', 'A023',
+                                     'A024', 'A025', 'A026', 'A027', 'A028', 'A029', 'A030',
+                                     'A031', 'A032', 'A033', 'A034']
+            noncurrent_subtotal_code = 'A035'
+
+        # 计算流动资产合计
+        current_assets_items = [item for item in items if item['item_code'] in current_item_codes]
         current_assets_total = sum(item['amount'] for item in current_assets_items)
         current_assets_opening = sum(item['opening_amount'] for item in current_assets_items)
-        
+
         # 更新流动资产合计行
         for item in items:
-            if item['item_code'] == 'A015':
+            if item['item_code'] == current_subtotal_code:
                 item['amount'] = current_assets_total
                 item['opening_amount'] = current_assets_opening
-        
-        # 计算非流动资产合计（A017-A034）
-        noncurrent_assets_items = [item for item in items if item['item_code'] in ['A017', 'A018', 'A019', 'A020', 'A021', 'A022', 'A023', 'A024', 'A025', 'A026', 'A027', 'A028', 'A029', 'A030', 'A031', 'A032', 'A033', 'A034']]
+
+        # 计算非流动资产合计
+        noncurrent_assets_items = [item for item in items if item['item_code'] in noncurrent_item_codes]
         noncurrent_assets_total = sum(item['amount'] for item in noncurrent_assets_items)
         noncurrent_assets_opening = sum(item['opening_amount'] for item in noncurrent_assets_items)
-        
+
         # 更新非流动资产合计行
         for item in items:
-            if item['item_code'] == 'A035':
+            if item['item_code'] == noncurrent_subtotal_code:
                 item['amount'] = noncurrent_assets_total
                 item['opening_amount'] = noncurrent_assets_opening
-        
+
         # 计算资产总计
         total_assets = current_assets_total + noncurrent_assets_total
         total_assets_opening = current_assets_opening + noncurrent_assets_opening
-        
+
         # 更新资产总计行
         for item in items:
             if item['item_code'] == 'A_TOTAL':
                 item['amount'] = total_assets
                 item['opening_amount'] = total_assets_opening
-        
+
         return items
     
     def _calculate_liability_subtotals(self, items: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         """
         计算负债小计和总计
-        
+
         Args:
             items: 负债项目列表
-        
+
         Returns:
             包含小计和总计的负债项目列表
         """
-        # 计算流动负债合计（L002-L014）
-        current_liabilities_items = [item for item in items if item['item_code'] in ['L002', 'L003', 'L004', 'L005', 'L006', 'L007', 'L008', 'L009', 'L010', 'L011', 'L012', 'L013', 'L014']]
+        standard = self.config._get_standard()
+
+        if standard == 'nonprofit':
+            current_item_codes = ['L002', 'L003', 'L004', 'L005', 'L006', 'L007', 'L008', 'L009']
+            current_subtotal_code = 'L010'
+            noncurrent_item_codes = ['L012', 'L013', 'L014']
+            noncurrent_subtotal_code = 'L015'
+        else:
+            current_item_codes = ['L002', 'L003', 'L004', 'L005', 'L006', 'L007', 'L008',
+                                  'L009', 'L010', 'L011', 'L012', 'L013', 'L014']
+            current_subtotal_code = 'L015'
+            noncurrent_item_codes = ['L017', 'L018', 'L019', 'L020', 'L021', 'L022', 'L023', 'L024']
+            noncurrent_subtotal_code = 'L025'
+
+        # 计算流动负债合计
+        current_liabilities_items = [item for item in items if item['item_code'] in current_item_codes]
         current_liabilities_total = sum(item['amount'] for item in current_liabilities_items)
         current_liabilities_opening = sum(item['opening_amount'] for item in current_liabilities_items)
-        
+
         # 更新流动负债合计行
         for item in items:
-            if item['item_code'] == 'L015':
+            if item['item_code'] == current_subtotal_code:
                 item['amount'] = current_liabilities_total
                 item['opening_amount'] = current_liabilities_opening
-        
-        # 计算非流动负债合计（L017-L024）
-        noncurrent_liabilities_items = [item for item in items if item['item_code'] in ['L017', 'L018', 'L019', 'L020', 'L021', 'L022', 'L023', 'L024']]
+
+        # 计算非流动负债合计
+        noncurrent_liabilities_items = [item for item in items if item['item_code'] in noncurrent_item_codes]
         noncurrent_liabilities_total = sum(item['amount'] for item in noncurrent_liabilities_items)
         noncurrent_liabilities_opening = sum(item['opening_amount'] for item in noncurrent_liabilities_items)
-        
+
         # 更新非流动负债合计行
         for item in items:
-            if item['item_code'] == 'L025':
+            if item['item_code'] == noncurrent_subtotal_code:
                 item['amount'] = noncurrent_liabilities_total
                 item['opening_amount'] = noncurrent_liabilities_opening
-        
+
         # 计算负债合计
         total_liabilities = current_liabilities_total + noncurrent_liabilities_total
         total_liabilities_opening = current_liabilities_opening + noncurrent_liabilities_opening
-        
+
         # 更新负债合计行
         for item in items:
             if item['item_code'] == 'L_TOTAL':
                 item['amount'] = total_liabilities
                 item['opening_amount'] = total_liabilities_opening
-        
+
         return items
     
     def _calculate_equity_subtotals(self, items: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
@@ -462,20 +506,25 @@ class BalanceSheetGenerator:
         Returns:
             包含小计和总计的权益项目列表
         """
-        # 计算所有者权益合计（E002-E007）
-        equity_items = [item for item in items if item['item_code'] in ['E002', 'E003', 'E004', 'E005', 'E006', 'E007']]
+        # 计算权益合计（根据准则适配 item_code 范围和合计行代码）
+        standard = self.config._get_standard()
+        if standard == 'nonprofit':
+            equity_item_codes = ['N002', 'N003', 'N004']
+            total_code = 'N_TOTAL'
+        else:
+            equity_item_codes = ['E002', 'E003', 'E004', 'E005', 'E006', 'E007']
+            total_code = 'E_TOTAL'
+
+        equity_items = [item for item in items if item['item_code'] in equity_item_codes]
         total_equity = sum(item['amount'] for item in equity_items)
         total_equity_opening = sum(item['opening_amount'] for item in equity_items)
-        
-        # 更新所有者权益合计行
+
+        # 更新权益合计行
         for item in items:
-            if item['item_code'] == 'E_TOTAL':
+            if item['item_code'] == total_code:
                 item['amount'] = total_equity
                 item['opening_amount'] = total_equity_opening
-        
-        # 更新负债和所有者权益总计行
-        # 注意：这个值需要在负债和权益都计算完成后才能计算
-        
+
         return items
 
 
